@@ -136,7 +136,7 @@ async fn test_register_login_and_me_flow() {
         .expect("connect to postgres");
     run_migrations(&pool).await.expect("migrations");
 
-    let state = Arc::new(AppState::connect_lazy(cfg).expect("state"));
+    let state = Arc::new(AppState::connect(cfg).await.expect("live postgres + valkey"));
     let app = app_router(state.clone());
 
     let tag = &Uuid::now_v7().simple().to_string()[..10];
