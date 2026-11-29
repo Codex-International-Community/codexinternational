@@ -274,9 +274,21 @@ async fn test_uid_generation_opt_in_login_oauth_password_gate_and_reserved_slots
     .await
     .unwrap();
 
+    let oauth_device_id = Uuid::now_v7();
+    sqlx::query(
+        "INSERT INTO user_devices (id, user_id, device_name, platform, refresh_token_hash, expires_at)
+         VALUES ($1, $2, 'OAuth Device', 'web', $3, NOW() + INTERVAL '7 days')",
+    )
+    .bind(oauth_device_id)
+    .bind(oauth_uid_id)
+    .bind(format!("hash_oauth_{tag}"))
+    .execute(&pool)
+    .await
+    .unwrap();
+
     let oauth_jwt = encode_access_token(
         oauth_uid_id,
-        Uuid::now_v7(),
+        oauth_device_id,
         "user",
         cfg.jwt_secret.expose(),
         900,
@@ -334,9 +346,33 @@ async fn test_uid_generation_opt_in_login_oauth_password_gate_and_reserved_slots
     assert_eq!(enable_after_pw.status(), StatusCode::OK);
 
     // 5. Dev assigns reserved slot 1 (7-digit Founder UID), blocks duplicate claim by another user.
+    let dev_user_id = Uuid::now_v7();
+    let dev_device_id = Uuid::now_v7();
+    let dev_username = format!("dev_{tag}");
+    sqlx::query(
+        "INSERT INTO users (id, username, display_name, email, email_verified_at, platform_role)
+         VALUES ($1, $2, 'Dev Admin', $3, NOW(), 'dev')",
+    )
+    .bind(dev_user_id)
+    .bind(&dev_username)
+    .bind(format!("{dev_username}@example.com"))
+    .execute(&pool)
+    .await
+    .unwrap();
+    sqlx::query(
+        "INSERT INTO user_devices (id, user_id, device_name, platform, refresh_token_hash, expires_at)
+         VALUES ($1, $2, 'Dev Device', 'web', $3, NOW() + INTERVAL '7 days')",
+    )
+    .bind(dev_device_id)
+    .bind(dev_user_id)
+    .bind(format!("hash_dev_{tag}"))
+    .execute(&pool)
+    .await
+    .unwrap();
+
     let dev_jwt = encode_access_token(
-        Uuid::now_v7(),
-        Uuid::now_v7(),
+        dev_user_id,
+        dev_device_id,
         "dev",
         cfg.jwt_secret.expose(),
         900,
@@ -380,9 +416,10 @@ async fn test_uid_generation_opt_in_login_oauth_password_gate_and_reserved_slots
         .unwrap();
     assert_eq!(conflict_assign.status(), StatusCode::CONFLICT);
 
-    sqlx::query("DELETE FROM users WHERE id IN ($1, $2)")
+    sqlx::query("DELETE FROM users WHERE id IN ($1, $2, $3)")
         .bind(user_id)
         .bind(oauth_uid_id)
+        .bind(dev_user_id)
         .execute(&pool)
         .await
         .unwrap();
