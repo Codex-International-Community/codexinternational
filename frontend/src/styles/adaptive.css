@@ -4857,15 +4857,6 @@ dialog.modal--discord-server::backdrop {
   font-size: 0.75rem;
 }
 
-.social-reply-avatar .social-profile-avatar-button {
-  width: 22px;
-  height: 22px;
-}
-
-.social-profile-avatar-button:hover {
-  opacity: .82;
-}
-
 .social-reply-avatar {
   display: inline-flex;
   flex: 0 0 auto;
@@ -6581,62 +6572,4 @@ button.text-tag:hover {
   -webkit-user-select: text !important;
   user-select: text !important;
   -webkit-tap-highlight-color: auto;
-}
-
-
-/* Mobile pull-to-refresh feedback. */
-.mobile-pull-refresh-indicator {
-  position: fixed;
-  z-index: 9999;
-  top: -44px;
-  left: 50%;
-  min-width: 142px;
-  padding: 9px 14px;
-  border: 1px solid var(--line);
-  border-radius: 999px;
-  background: var(--surface, #18181b);
-  color: var(--text, #f4f4f5);
-  box-shadow: 0 5px 18px rgba(0, 0, 0, .24);
-  font: 600 12px/1.2 system-ui, sans-serif;
-  text-align: center;
-  pointer-events: none;
-  transform: translateX(-50%);
-  transition: top .12s ease;
-}
-
-.mobile-pull-refresh-indicator.is-ready {
-  border-color: var(--accent, #3988e8);
-  color: var(--accent, #3988e8);
-}
-
-
-/* Final WebKit selection overrides: keep the opt-in class selectable while
-   suppressing native text selection and callouts everywhere else. */
-html,
-body,
-html body *:not(input):not(textarea):not(select):not([contenteditable="true"]):not([contenteditable=""]):not([role="textbox"]) {
-  -webkit-user-select: none !important;
-  user-select: none !important;
-  -webkit-touch-callout: none !important;
-  -webkit-tap-highlight-color: transparent !important;
-}
-
-html body .allow-text-selection,
-html body .allow-text-selection *,
-html body .allow-text-selection *::before,
-html body .allow-text-selection *::after {
-  -webkit-user-select: text !important;
-  user-select: text !important;
-  -webkit-touch-callout: default !important;
-}
-
-html body input,
-html body textarea,
-html body select,
-html body [contenteditable="true"],
-html body [contenteditable=""],
-html body [role="textbox"] {
-  -webkit-user-select: text !important;
-  user-select: text !important;
-  -webkit-touch-callout: default !important;
 }
