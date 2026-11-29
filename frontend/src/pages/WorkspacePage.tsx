@@ -1711,7 +1711,7 @@ export function WorkspacePage({
         )}
 
         <div className={`workspace-body ${!showMembersPanel && view !== 'social' ? 'workspace-body--single' : ''}`}>
-          <section className="chat-panel">
+          <section key={view} className="chat-panel">
             {view === 'not-found' ? (
               <NotFoundView
                 path={notFoundPath || window.location.pathname}
