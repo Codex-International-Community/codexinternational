@@ -269,7 +269,7 @@ pub async fn oauth_login(
     State(state): State<Arc<AppState>>,
     Path(provider): Path<String>,
     Json(req): Json<OAuthLoginRequest>,
-) -> Result<Json<AuthResponse>, AppError> {
+) -> Result<(axum::http::HeaderMap, Json<AuthResponse>), AppError> {
     let provider = match provider.trim().to_ascii_lowercase().as_str() {
         "github" => "github",
         "google" => "google",
@@ -435,12 +435,23 @@ pub async fn oauth_login(
         state.config.jwt_access_ttl_secs,
     )?;
 
-    Ok(Json(AuthResponse {
-        access_token,
-        refresh_token: refresh_raw,
-        token_type: "Bearer",
-        expires_in: state.config.jwt_access_ttl_secs,
-        device_id,
-        user: record.into(),
-    }))
+    let mut headers = axum::http::HeaderMap::new();
+    crate::auth::devices::append_refresh_cookie(
+        &mut headers,
+        &refresh_raw,
+        state.config.jwt_refresh_ttl_days,
+        state.config.env == crate::config::AppEnv::Production,
+    );
+
+    Ok((
+        headers,
+        Json(AuthResponse {
+            access_token,
+            refresh_token: refresh_raw,
+            token_type: "Bearer",
+            expires_in: state.config.jwt_access_ttl_secs,
+            device_id,
+            user: record.into(),
+        }),
+    ))
 }

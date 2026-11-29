@@ -2,7 +2,11 @@
 
 use std::sync::Arc;
 
-use axum::{Json, extract::State, http::StatusCode};
+use axum::{
+    Json,
+    extract::State,
+    http::{HeaderMap, HeaderValue, StatusCode, header},
+};
 use chrono::{DateTime, Duration, Utc};
 use fred::interfaces::KeysInterface;
 use serde::Deserialize;
@@ -16,13 +20,55 @@ use crate::{
         jwt::{encode_access_token, generate_refresh_token, hash_token},
         repo::find_user_by_id,
     },
+    config::AppEnv,
     error::AppError,
     state::AppState,
 };
 
-#[derive(Debug, Deserialize)]
+pub const REFRESH_COOKIE_NAME: &str = "codexter_rt";
+
+pub fn append_refresh_cookie(
+    headers: &mut HeaderMap,
+    token: &str,
+    ttl_days: u64,
+    is_prod: bool,
+) {
+    let max_age = ttl_days.saturating_mul(86_400);
+    let secure = if is_prod { "; Secure" } else { "" };
+    let cookie = format!(
+        "{REFRESH_COOKIE_NAME}={token}; HttpOnly; SameSite=Lax; Path=/api/v1/auth; Max-Age={max_age}{secure}"
+    );
+    if let Ok(val) = HeaderValue::from_str(&cookie) {
+        headers.append(header::SET_COOKIE, val);
+    }
+}
+
+pub fn clear_refresh_cookie(headers: &mut HeaderMap, is_prod: bool) {
+    let secure = if is_prod { "; Secure" } else { "" };
+    let cookie =
+        format!("{REFRESH_COOKIE_NAME}=; HttpOnly; SameSite=Lax; Path=/api/v1/auth; Max-Age=0{secure}");
+    if let Ok(val) = HeaderValue::from_str(&cookie) {
+        headers.append(header::SET_COOKIE, val);
+    }
+}
+
+fn extract_refresh_cookie(headers: &HeaderMap) -> Option<String> {
+    let raw = headers.get(header::COOKIE)?.to_str().ok()?;
+    for part in raw.split(';') {
+        let trimmed = part.trim();
+        if let Some(val) = trimmed.strip_prefix(&format!("{REFRESH_COOKIE_NAME}="))
+            && !val.trim().is_empty()
+        {
+            return Some(val.trim().to_string());
+        }
+    }
+    None
+}
+
+#[derive(Debug, Deserialize, Default)]
 pub struct RefreshRequest {
-    pub refresh_token: String,
+    #[serde(default)]
+    pub refresh_token: Option<String>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -46,16 +92,18 @@ struct DeviceSessionRow {
 /// token-theft escalation.
 pub async fn refresh(
     State(state): State<Arc<AppState>>,
-    Json(req): Json<RefreshRequest>,
-) -> Result<Json<AuthResponse>, AppError> {
-    let trimmed = req.refresh_token.trim();
-    if trimmed.is_empty() {
-        return Err(AppError::BadRequest(
-            "refresh_token is required".to_string(),
-        ));
-    }
+    headers: HeaderMap,
+    body: Option<Json<RefreshRequest>>,
+) -> Result<(HeaderMap, Json<AuthResponse>), AppError> {
+    let body_token = body
+        .and_then(|Json(r)| r.refresh_token)
+        .map(|s| s.trim().to_string())
+        .filter(|s| !s.is_empty());
+    let token = body_token
+        .or_else(|| extract_refresh_cookie(&headers))
+        .ok_or_else(|| AppError::BadRequest("refresh_token is required".to_string()))?;
 
-    let old_hash = hash_token(trimmed);
+    let old_hash = hash_token(&token);
     let session = sqlx::query_as::<_, DeviceSessionRow>(
         "SELECT id, user_id, expires_at, revoked_at
          FROM user_devices
@@ -116,21 +164,32 @@ pub async fn refresh(
         state.config.jwt_access_ttl_secs,
     )?;
 
-    Ok(Json(AuthResponse {
-        access_token,
-        refresh_token: new_raw,
-        token_type: "Bearer",
-        expires_in: state.config.jwt_access_ttl_secs,
-        device_id: session.id,
-        user: user.into(),
-    }))
+    let mut resp_headers = HeaderMap::new();
+    append_refresh_cookie(
+        &mut resp_headers,
+        &new_raw,
+        state.config.jwt_refresh_ttl_days,
+        state.config.env == AppEnv::Production,
+    );
+
+    Ok((
+        resp_headers,
+        Json(AuthResponse {
+            access_token,
+            refresh_token: new_raw,
+            token_type: "Bearer",
+            expires_in: state.config.jwt_access_ttl_secs,
+            device_id: session.id,
+            user: user.into(),
+        }),
+    ))
 }
 
 /// Revokes the caller's active device session and clears its FCM push token.
 pub async fn logout(
     State(state): State<Arc<AppState>>,
     auth: AuthUser,
-) -> Result<StatusCode, AppError> {
+) -> Result<(HeaderMap, StatusCode), AppError> {
     sqlx::query(
         "UPDATE user_devices
          SET revoked_at = NOW(), fcm_token = NULL
@@ -159,7 +218,9 @@ pub async fn logout(
             .await;
     }
 
-    Ok(StatusCode::NO_CONTENT)
+    let mut resp_headers = HeaderMap::new();
+    clear_refresh_cookie(&mut resp_headers, state.config.env == AppEnv::Production);
+    Ok((resp_headers, StatusCode::NO_CONTENT))
 }
 
 /// Registers or updates the device's FCM push token (`PUT /api/v1/devices/fcm`).

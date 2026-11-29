@@ -292,7 +292,7 @@ return {2, next_attempts}
 pub async fn verify_otp(
     State(state): State<Arc<AppState>>,
     Json(req): Json<VerifyOtpRequest>,
-) -> Result<Json<VerifyOtpResponse>, AppError> {
+) -> Result<(axum::http::HeaderMap, Json<VerifyOtpResponse>), AppError> {
     let email = validate_email(&req.email)?;
     let purpose = normalize_purpose(req.purpose.as_deref())?;
     let code = req.code.trim();
@@ -337,7 +337,10 @@ pub async fn verify_otp(
         .execute(&state.pg)
         .await?;
 
-        return Ok(Json(VerifyOtpResponse::Verified { verified: true }));
+        return Ok((
+            axum::http::HeaderMap::new(),
+            Json(VerifyOtpResponse::Verified { verified: true }),
+        ));
     }
 
     // `purpose == "login"`: look up existing user or auto-provision a verified account.
@@ -419,14 +422,25 @@ pub async fn verify_otp(
         state.config.jwt_access_ttl_secs,
     )?;
 
-    Ok(Json(VerifyOtpResponse::Auth(Box::new(AuthResponse {
-        access_token,
-        refresh_token: refresh_raw,
-        token_type: "Bearer",
-        expires_in: state.config.jwt_access_ttl_secs,
-        device_id,
-        user: record.into(),
-    }))))
+    let mut headers = axum::http::HeaderMap::new();
+    crate::auth::devices::append_refresh_cookie(
+        &mut headers,
+        &refresh_raw,
+        state.config.jwt_refresh_ttl_days,
+        state.config.env == crate::config::AppEnv::Production,
+    );
+
+    Ok((
+        headers,
+        Json(VerifyOtpResponse::Auth(Box::new(AuthResponse {
+            access_token,
+            refresh_token: refresh_raw,
+            token_type: "Bearer",
+            expires_in: state.config.jwt_access_ttl_secs,
+            device_id,
+            user: record.into(),
+        }))),
+    ))
 }
 
 fn normalize_purpose(raw: Option<&str>) -> Result<&'static str, AppError> {
