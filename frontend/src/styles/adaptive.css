@@ -6608,3 +6608,35 @@ button.text-tag:hover {
   border-color: var(--accent, #3988e8);
   color: var(--accent, #3988e8);
 }
+
+
+/* Final WebKit selection overrides: keep the opt-in class selectable while
+   suppressing native text selection and callouts everywhere else. */
+html,
+body,
+html body *:not(input):not(textarea):not(select):not([contenteditable="true"]):not([contenteditable=""]):not([role="textbox"]) {
+  -webkit-user-select: none !important;
+  user-select: none !important;
+  -webkit-touch-callout: none !important;
+  -webkit-tap-highlight-color: transparent !important;
+}
+
+html body .allow-text-selection,
+html body .allow-text-selection *,
+html body .allow-text-selection *::before,
+html body .allow-text-selection *::after {
+  -webkit-user-select: text !important;
+  user-select: text !important;
+  -webkit-touch-callout: default !important;
+}
+
+html body input,
+html body textarea,
+html body select,
+html body [contenteditable="true"],
+html body [contenteditable=""],
+html body [role="textbox"] {
+  -webkit-user-select: text !important;
+  user-select: text !important;
+  -webkit-touch-callout: default !important;
+}
