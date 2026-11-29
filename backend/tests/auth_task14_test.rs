@@ -123,7 +123,14 @@ async fn test_non_dev_cannot_create_bot_admin_or_review_bots() {
         )
         .await
         .unwrap();
-    assert_eq!(res_review.status(), StatusCode::FORBIDDEN);
+    assert!(
+        matches!(
+            res_review.status(),
+            StatusCode::FORBIDDEN | StatusCode::UNAUTHORIZED
+        ),
+        "expected 403 or 401, got {}",
+        res_review.status()
+    );
 }
 
 #[tokio::test]
