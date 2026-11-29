@@ -105,6 +105,7 @@ export function SettingsModal({
   const confirmPasswordId = useId()
 
   const [activeTab, setActiveTab] = useState<SettingsTab>(initialTab)
+  const [mobileNavOpen, setMobileNavOpen] = useState(true)
   const [navQuery, setNavQuery] = useState('')
   const [copyStatus, setCopyStatus] = useState<'idle' | 'copied' | 'failed'>('idle')
   const [uidBusy, setUidBusy] = useState(false)
@@ -130,6 +131,7 @@ export function SettingsModal({
     if (!open) return
     setActiveTab(initialTab)
     setNavQuery('')
+    setMobileNavOpen(true)
   }, [open, initialTab])
 
   useEffect(() => {
@@ -288,12 +290,18 @@ export function SettingsModal({
 
   return (
     <div className="modal-backdrop" role="dialog" aria-modal="true" aria-label="User Settings" onClick={onClose}>
-      <div className="modal-card settings-modal" onClick={(e) => e.stopPropagation()}>
+      <div className={`modal-card settings-modal ${mobileNavOpen ? 'mobile-nav-open' : 'mobile-pane-open'}`} onClick={(e) => e.stopPropagation()}>
         <aside className="settings-nav" aria-label="Settings navigation">
+          <header className="settings-nav-mobile-header">
+            <h2>Settings</h2>
+            <button type="button" className="share-close-btn" onClick={onClose} aria-label="Close settings">
+              <Icon name="close" size={16} />
+            </button>
+          </header>
           <button
             type="button"
             className="settings-nav-user"
-            onClick={() => setActiveTab('profile')}
+            onClick={() => { setActiveTab('profile'); setMobileNavOpen(false) }}
           >
             <Avatar user={currentUser} size="normal" />
             <div className="settings-nav-user-copy">
@@ -323,7 +331,7 @@ export function SettingsModal({
                     type="button"
                     className={`settings-nav-item ${activeTab === item.id ? 'active' : ''}`}
                     aria-current={activeTab === item.id ? 'page' : undefined}
-                    onClick={() => setActiveTab(item.id)}
+                    onClick={() => { setActiveTab(item.id); setMobileNavOpen(false) }}
                   >
                     <Icon name={item.icon} size={15} />
                     <span>{item.label}</span>
@@ -348,6 +356,10 @@ export function SettingsModal({
 
         <section className="settings-pane">
           <header className="settings-pane-header">
+            <button type="button" className="settings-mobile-back" onClick={() => setMobileNavOpen(true)} aria-label="Back to settings menu">
+              <Icon name="arrowLeft" size={17} />
+              <span>Settings</span>
+            </button>
             <h2>{activeTitle}</h2>
             <button type="button" className="share-close-btn" onClick={onClose} aria-label="Close settings">
               <Icon name="close" size={16} />
