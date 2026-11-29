@@ -174,13 +174,6 @@ async fn test_uid_generation_opt_in_login_oauth_password_gate_and_reserved_slots
     .await
     .unwrap();
 
-    // Clear shared `unknown` IP auth rate-limit bucket from earlier oneshot tests.
-    let _ = fred::interfaces::KeysInterface::del::<(), _>(
-        &state.valkey,
-        vec!["rl:auth:unknown", "rl:backoff:auth:unknown"],
-    )
-    .await;
-
     // 1. Register regular user -> gets auto-increment UID (role 06), uid_login_enabled = false.
     let reg_res = app
         .clone()
@@ -188,6 +181,7 @@ async fn test_uid_generation_opt_in_login_oauth_password_gate_and_reserved_slots
             Request::builder()
                 .method("POST")
                 .uri("/api/v1/auth/register")
+                .header("x-real-ip", "198.51.100.77")
                 .header("content-type", "application/json")
                 .body(Body::from(
                     json!({
@@ -215,17 +209,13 @@ async fn test_uid_generation_opt_in_login_oauth_password_gate_and_reserved_slots
     assert!(uid.len() >= 8);
 
     // 2. Login with UID fails while uid_login_enabled is false.
-    let _ = fred::interfaces::KeysInterface::del::<(), _>(
-        &state.valkey,
-        vec!["rl:auth:unknown", "rl:backoff:auth:unknown"],
-    )
-    .await;
     let uid_login_disabled = app
         .clone()
         .oneshot(
             Request::builder()
                 .method("POST")
                 .uri("/api/v1/auth/login")
+                .header("x-real-ip", "198.51.100.77")
                 .header("content-type", "application/json")
                 .body(Body::from(
                     json!({ "identifier": uid, "password": "StrongPassword123!" }).to_string(),
@@ -258,6 +248,7 @@ async fn test_uid_generation_opt_in_login_oauth_password_gate_and_reserved_slots
             Request::builder()
                 .method("POST")
                 .uri("/api/v1/auth/login")
+                .header("x-real-ip", "198.51.100.77")
                 .header("content-type", "application/json")
                 .body(Body::from(
                     json!({ "identifier": uid, "password": "StrongPassword123!" }).to_string(),
