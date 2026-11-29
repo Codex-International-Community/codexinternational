@@ -57,12 +57,31 @@ pub fn compress_to_webp(input: &[u8], opts: CompressOptions) -> Result<Compresse
     processed
         .write_to(&mut out, ImageFormat::WebP)
         .context("failed to encode image as WebP")?;
+    let mut best_bytes = out.into_inner();
+    let mut best_mime: &'static str = "image/webp";
+
+    let target_bytes = (input.len() * 80) / 100;
+    if best_bytes.len() > target_bytes {
+        let rgb = processed.to_rgb8();
+        for quality in [80u8, 65, 50] {
+            let mut jpg_buf = Vec::new();
+            let mut enc =
+                image::codecs::jpeg::JpegEncoder::new_with_quality(&mut jpg_buf, quality);
+            if enc.encode_image(&rgb).is_ok() && jpg_buf.len() < best_bytes.len() {
+                best_bytes = jpg_buf;
+                best_mime = "image/jpeg";
+                if best_bytes.len() <= target_bytes {
+                    break;
+                }
+            }
+        }
+    }
 
     Ok(CompressedImage {
-        bytes: out.into_inner(),
+        bytes: best_bytes,
         width,
         height,
-        mime_type: "image/webp",
+        mime_type: best_mime,
     })
 }
 

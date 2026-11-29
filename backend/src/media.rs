@@ -890,6 +890,8 @@ pub async fn upload_social(
     let is_light_lambda_image = prepared.kind == "image"
         && prepared.mime_type != "image/gif"
         && !state.config.aws_lambda_light_fn.trim().is_empty();
+    let is_video_lambda =
+        prepared.kind == "video" && !state.config.aws_lambda_video_fn.trim().is_empty();
 
     let attachment = store_direct_upload(
         &state,
@@ -900,7 +902,7 @@ pub async fn upload_social(
     )
     .await?;
 
-    if is_light_lambda_image
+    if (is_light_lambda_image || is_video_lambda)
         && let Ok(media_id) = Uuid::parse_str(&attachment.id)
         && let Ok(Some(r2_key)) =
             sqlx::query_scalar::<_, String>("SELECT r2_key FROM media_assets WHERE id = $1")
@@ -908,19 +910,31 @@ pub async fn upload_social(
                 .fetch_optional(&state.pg)
                 .await
     {
-        let dest_key = match r2_key.rsplit_once('.') {
-            Some((stem, _)) => format!("{stem}.webp"),
-            None => format!("{r2_key}.webp"),
-        };
-        invoke_light_media_lambda(
-            state.config.aws_lambda_light_fn.trim(),
-            media_id,
-            &r2_key,
-            &dest_key,
-            "image",
-            1920,
-        )
-        .await?;
+        if is_video_lambda {
+            let dest_key = format!("compressed/videos/{}/{media_id}.mp4", auth.user_id);
+            invoke_video_lambda(
+                state.config.aws_lambda_video_fn.trim(),
+                media_id,
+                &r2_key,
+                &dest_key,
+                QualityTier::Standard,
+            )
+            .await?;
+        } else {
+            let dest_key = match r2_key.rsplit_once('.') {
+                Some((stem, _)) => format!("{stem}.webp"),
+                None => format!("{r2_key}.webp"),
+            };
+            invoke_light_media_lambda(
+                state.config.aws_lambda_light_fn.trim(),
+                media_id,
+                &r2_key,
+                &dest_key,
+                "image",
+                1920,
+            )
+            .await?;
+        }
         sqlx::query(
             "UPDATE media_assets
              SET status = 'PROCESSING', r2_raw_key = r2_key, ready_at = NULL
