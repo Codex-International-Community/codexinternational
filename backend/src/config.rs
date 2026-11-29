@@ -142,6 +142,7 @@ pub struct AppConfig {
     pub smtp_reply_to: String,
     pub lambda_webhook_secret: SecretString,
     pub governance_root_key: SecretString,
+    pub ai_keys_enc_key: SecretString,
     pub r2_account_id: String,
     pub r2_access_key_id: SecretString,
     pub r2_secret_access_key: SecretString,
@@ -223,14 +224,26 @@ impl AppConfig {
                     ""
                 },
             )),
-            valkey_url: SecretString::new(get_or(
-                "VALKEY_URL",
-                if env == AppEnv::Development {
-                    "valkey://127.0.0.1:6379"
+            valkey_url: SecretString::new({
+                let raw_url = get_or(
+                    "VALKEY_URL",
+                    if env == AppEnv::Development {
+                        "valkey://127.0.0.1:6379"
+                    } else {
+                        ""
+                    },
+                );
+                let pass = get_or("VALKEY_PASSWORD", "");
+                if !pass.is_empty() && !raw_url.contains('@') {
+                    if let Some((scheme, rest)) = raw_url.split_once("://") {
+                        format!("{scheme}://:{pass}@{rest}")
+                    } else {
+                        raw_url
+                    }
                 } else {
-                    ""
-                },
-            )),
+                    raw_url
+                }
+            }),
             jwt_secret: SecretString::new(get_or(
                 "JWT_SECRET",
                 if env == AppEnv::Development {
@@ -261,6 +274,7 @@ impl AppConfig {
                 },
             )),
             governance_root_key: SecretString::new(get_or("GOVERNANCE_ROOT_KEY", "")),
+            ai_keys_enc_key: SecretString::new(get_or("AI_KEYS_ENC_KEY", "")),
             r2_account_id: get_or("R2_ACCOUNT_ID", ""),
             r2_access_key_id: SecretString::new(get_or("R2_ACCESS_KEY_ID", "")),
             r2_secret_access_key: SecretString::new(get_or("R2_SECRET_ACCESS_KEY", "")),
