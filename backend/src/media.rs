@@ -887,6 +887,10 @@ pub async fn upload_social(
     body: Bytes,
 ) -> Result<(StatusCode, Json<MediaUploadResponse>), AppError> {
     let (prepared, file_name) = prepare_direct_upload(&SOCIAL_UPLOAD_SPEC, &headers, body).await?;
+    let is_light_lambda_image = prepared.kind == "image"
+        && prepared.mime_type != "image/gif"
+        && !state.config.aws_lambda_light_fn.trim().is_empty();
+
     let attachment = store_direct_upload(
         &state,
         auth.user_id,
@@ -895,6 +899,37 @@ pub async fn upload_social(
         file_name,
     )
     .await?;
+
+    if is_light_lambda_image
+        && let Ok(media_id) = Uuid::parse_str(&attachment.id)
+        && let Ok(Some(r2_key)) =
+            sqlx::query_scalar::<_, String>("SELECT r2_key FROM media_assets WHERE id = $1")
+                .bind(media_id)
+                .fetch_optional(&state.pg)
+                .await
+    {
+        let dest_key = match r2_key.rsplit_once('.') {
+            Some((stem, _)) => format!("{stem}.webp"),
+            None => format!("{r2_key}.webp"),
+        };
+        invoke_light_media_lambda(
+            state.config.aws_lambda_light_fn.trim(),
+            media_id,
+            &r2_key,
+            &dest_key,
+            "image",
+            1920,
+        )
+        .await?;
+        sqlx::query(
+            "UPDATE media_assets
+             SET status = 'PROCESSING', r2_raw_key = r2_key, ready_at = NULL
+             WHERE id = $1",
+        )
+        .bind(media_id)
+        .execute(&state.pg)
+        .await?;
+    }
 
     Ok((
         StatusCode::CREATED,
@@ -1193,6 +1228,31 @@ async fn get_lambda_client() -> &'static aws_sdk_lambda::Client {
         .await
 }
 
+async fn invoke_lambda_event(
+    fn_name: &str,
+    media_id: Uuid,
+    payload: serde_json::Value,
+    service_label: &str,
+) -> Result<(), AppError> {
+    let bytes = serde_json::to_vec(&payload).map_err(|e| AppError::Internal(e.into()))?;
+    get_lambda_client()
+        .await
+        .invoke()
+        .function_name(fn_name)
+        .invocation_type(aws_sdk_lambda::types::InvocationType::Event)
+        .payload(aws_sdk_lambda::primitives::Blob::new(bytes))
+        .send()
+        .await
+        .map_err(|e| {
+            tracing::error!(error = %e, fn_name = %fn_name, media_id = %media_id, "failed to invoke {service_label} lambda");
+            AppError::ServiceUnavailable {
+                retry_after_secs: 10,
+                message: format!("{service_label} processing service unavailable"),
+            }
+        })?;
+    Ok(())
+}
+
 async fn invoke_video_lambda(
     fn_name: &str,
     media_id: Uuid,
@@ -1206,23 +1266,26 @@ async fn invoke_video_lambda(
         "dest_key": dest_key,
         "quality_tier": tier.as_str(),
     });
-    let bytes = serde_json::to_vec(&payload).map_err(|e| AppError::Internal(e.into()))?;
-    get_lambda_client()
-        .await
-        .invoke()
-        .function_name(fn_name)
-        .invocation_type(aws_sdk_lambda::types::InvocationType::Event)
-        .payload(aws_sdk_lambda::primitives::Blob::new(bytes))
-        .send()
-        .await
-        .map_err(|e| {
-            tracing::error!(error = %e, fn_name = %fn_name, media_id = %media_id, "failed to invoke video lambda");
-            AppError::ServiceUnavailable {
-                retry_after_secs: 10,
-                message: "video processing service unavailable".to_string(),
-            }
-        })?;
-    Ok(())
+    invoke_lambda_event(fn_name, media_id, payload, "video").await
+}
+
+async fn invoke_light_media_lambda(
+    fn_name: &str,
+    media_id: Uuid,
+    source_key: &str,
+    dest_key: &str,
+    kind: &str,
+    max_dim: u32,
+) -> Result<(), AppError> {
+    let payload = serde_json::json!({
+        "media_id": media_id.to_string(),
+        "source_key": source_key,
+        "dest_key": dest_key,
+        "kind": kind,
+        "max_width": max_dim,
+        "max_height": max_dim,
+    });
+    invoke_lambda_event(fn_name, media_id, payload, "media").await
 }
 
 pub async fn complete(
@@ -1349,22 +1412,38 @@ pub async fn complete(
         return Err(err);
     }
 
-    let next_status = if kind == "video" && !state.config.aws_lambda_video_fn.trim().is_empty() {
-        "PROCESSING"
-    } else {
-        "READY"
-    };
+    let use_video_lambda =
+        kind == "video" && !state.config.aws_lambda_video_fn.trim().is_empty();
+    let use_light_lambda = kind == "image"
+        && mime_type != "image/gif"
+        && !state.config.aws_lambda_light_fn.trim().is_empty();
 
-    if next_status == "PROCESSING" {
-        let dest_key = format!("compressed/videos/{}/{media_id}.mp4", auth.user_id);
-        invoke_video_lambda(
-            state.config.aws_lambda_video_fn.trim(),
-            media_id,
-            &r2_key,
-            &dest_key,
-            tier,
-        )
-        .await?;
+    if use_video_lambda || use_light_lambda {
+        if use_video_lambda {
+            let dest_key = format!("compressed/videos/{}/{media_id}.mp4", auth.user_id);
+            invoke_video_lambda(
+                state.config.aws_lambda_video_fn.trim(),
+                media_id,
+                &r2_key,
+                &dest_key,
+                tier,
+            )
+            .await?;
+        } else {
+            let dest_key = match r2_key.rsplit_once('.') {
+                Some((stem, _)) => format!("{stem}.webp"),
+                None => format!("{r2_key}.webp"),
+            };
+            invoke_light_media_lambda(
+                state.config.aws_lambda_light_fn.trim(),
+                media_id,
+                &r2_key,
+                &dest_key,
+                &kind,
+                1920,
+            )
+            .await?;
+        }
         sqlx::query(
             "UPDATE media_assets
              SET status = 'PROCESSING', size_bytes = $2, r2_raw_key = r2_key

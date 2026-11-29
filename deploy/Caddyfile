@@ -45,6 +45,12 @@
 		}
 	}
 
+	handle /internal/* {
+		reverse_proxy 127.0.0.1:8081 {
+			header_up -X-Real-IP
+		}
+	}
+
 	handle {
 		root * /home/rallc/projects/codexinternational/frontend/dist
 		try_files {path} /index.html
