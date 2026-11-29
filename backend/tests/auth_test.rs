@@ -137,11 +137,21 @@ async fn test_register_login_and_me_flow() {
     run_migrations(&pool).await.expect("migrations");
 
     let state = Arc::new(AppState::connect_lazy(cfg).expect("state"));
-    let app = app_router(state);
+    let app = app_router(state.clone());
 
     let tag = &Uuid::now_v7().simple().to_string()[..10];
     let username = format!("dev_{tag}");
     let email = format!("{username}@example.com");
+    let email_hash = backend::auth::jwt::hash_token(&email);
+    let otp_key = format!("auth:otp:register:{email_hash}");
+    let otp_digest = backend::auth::jwt::hash_token(&format!("register:{email}:123456"));
+    fred::interfaces::HashesInterface::hset::<(), _, _>(
+        &state.valkey,
+        &otp_key,
+        vec![("otp_hash", otp_digest.as_str()), ("attempts", "0")],
+    )
+    .await
+    .unwrap();
 
     // 1. Register -> 201 Created
     let reg_res = app
@@ -157,6 +167,7 @@ async fn test_register_login_and_me_flow() {
                         "display_name": "Dev User",
                         "email": email,
                         "password": "StrongPassword123!",
+                        "otp_code": "123456",
                         "platform": "web"
                     })
                     .to_string(),
@@ -183,7 +194,8 @@ async fn test_register_login_and_me_flow() {
                         "username": username,
                         "display_name": "Dev User",
                         "email": email,
-                        "password": "StrongPassword123!"
+                        "password": "StrongPassword123!",
+                        "otp_code": "123456"
                     })
                     .to_string(),
                 ))
