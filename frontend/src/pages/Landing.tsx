@@ -735,19 +735,50 @@ export function Landing({ onAuthenticated, onBrowseThreads, initialError = '' }:
           )}
 
           {mobileStep === 'otp-email' && (
-            <div style={{ marginTop: 24, display: 'flex', flexDirection: 'column', gap: 14 }}>
+            <section className="landing-mobile-otp">
+              <div className="landing-otp-progress" aria-label="Step 1 of 2">
+                <span className="active" />
+                <span />
+              </div>
+              <div className="landing-otp-intro">
+                <span className="landing-otp-symbol" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7">
+                    <rect x="3" y="5" width="18" height="14" rx="3" />
+                    <path d="m4 7 8 6 8-6" />
+                  </svg>
+                </span>
+                <h1>Sign in with email</h1>
+                <p>Enter your email and we’ll send you a 6-digit sign-in code.</p>
+              </div>
               {error && <p className="landing-error">{error}</p>}
               {info && <p className="landing-info">{info}</p>}
               {renderOtpSection(true, false)}
-            </div>
+              <p className="landing-otp-footnote">Your code is verified securely by Codex International.</p>
+            </section>
           )}
 
           {mobileStep === 'otp-verify' && (
-            <div style={{ marginTop: 24, display: 'flex', flexDirection: 'column', gap: 14 }}>
+            <section className="landing-mobile-otp">
+              <div className="landing-otp-progress" aria-label="Step 2 of 2">
+                <span className="active" />
+                <span className="active" />
+              </div>
+              <div className="landing-otp-intro">
+                <span className="landing-otp-symbol" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7">
+                    <path d="M12 3 19 6v5c0 4.5-3 7.7-7 10-4-2.3-7-5.5-7-10V6l7-3Z" />
+                    <path d="m9 12 2 2 4-4" />
+                  </svg>
+                </span>
+                <h1>Check your inbox</h1>
+                <p>Enter the 6-digit code sent to your email address.</p>
+                <span className="landing-otp-email">{email.trim()}</span>
+              </div>
               {error && <p className="landing-error">{error}</p>}
               {info && <p className="landing-info">{info}</p>}
               {renderOtpSection(false, true)}
-            </div>
+              <p className="landing-otp-footnote">Didn’t receive it? You can request another code below.</p>
+            </section>
           )}
 
           {mobileStep === 'password' && (
