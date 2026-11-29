@@ -6573,3 +6573,29 @@ button.text-tag:hover {
   user-select: text !important;
   -webkit-tap-highlight-color: auto;
 }
+
+
+/* Mobile pull-to-refresh feedback. */
+.mobile-pull-refresh-indicator {
+  position: fixed;
+  z-index: 9999;
+  top: -44px;
+  left: 50%;
+  min-width: 142px;
+  padding: 9px 14px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface, #18181b);
+  color: var(--text, #f4f4f5);
+  box-shadow: 0 5px 18px rgba(0, 0, 0, .24);
+  font: 600 12px/1.2 system-ui, sans-serif;
+  text-align: center;
+  pointer-events: none;
+  transform: translateX(-50%);
+  transition: top .12s ease;
+}
+
+.mobile-pull-refresh-indicator.is-ready {
+  border-color: var(--accent, #3988e8);
+  color: var(--accent, #3988e8);
+}
