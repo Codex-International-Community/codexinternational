@@ -151,7 +151,11 @@ async fn test_refresh_token_rotation_and_reuse_revokes_all() {
         .unwrap();
     run_migrations(&pool).await.unwrap();
 
-    let state = Arc::new(AppState::connect(cfg).await.expect("live postgres + valkey"));
+    let state = Arc::new(
+        AppState::connect(cfg)
+            .await
+            .expect("live postgres + valkey"),
+    );
     let app = app_router(state.clone());
 
     let tag = &Uuid::now_v7().simple().to_string()[..10];
