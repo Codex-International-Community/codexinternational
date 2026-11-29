@@ -1412,8 +1412,7 @@ pub async fn complete(
         return Err(err);
     }
 
-    let use_video_lambda =
-        kind == "video" && !state.config.aws_lambda_video_fn.trim().is_empty();
+    let use_video_lambda = kind == "video" && !state.config.aws_lambda_video_fn.trim().is_empty();
     let use_light_lambda = kind == "image"
         && mime_type != "image/gif"
         && !state.config.aws_lambda_light_fn.trim().is_empty();
