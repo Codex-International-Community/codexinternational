@@ -187,7 +187,7 @@ pub async fn create_device_session(
         "DELETE FROM user_devices
          WHERE user_id = $1
            AND (revoked_at IS NOT NULL OR expires_at < NOW())
-           AND created_at < NOW() - INTERVAL '30 days'",
+           AND last_active_at < NOW() - INTERVAL '30 days'",
     )
     .bind(user_id)
     .execute(&mut *tx)
