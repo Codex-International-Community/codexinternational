@@ -188,6 +188,7 @@ pub async fn delete_message(
         .bind(message_id)
         .execute(&state.pg)
         .await?;
+    crate::ai::features::spawn_delete_indexed_content(state.pg.clone(), "message", vec![message_id]);
     let event = serde_json::json!({"type":"MESSAGE_DELETE","id":message_id,"channelId":channel_id});
     let _: Result<i64, _> = state
         .valkey

@@ -133,6 +133,24 @@ pub async fn enqueue(
             "message content or media is required".into(),
         ));
     }
+    if state.valkey_initialized {
+        let rl_key = format!("rl:ws_msg:{}", user.user_id);
+        let count: i64 = state
+            .valkey
+            .eval(
+                "local c=redis.call('INCR',KEYS[1]); if c==1 then redis.call('EXPIRE',KEYS[1],10) end; return c",
+                vec![rl_key],
+                Vec::<String>::new(),
+            )
+            .await
+            .unwrap_or(1);
+        if count > 15 {
+            return Err(AppError::TooManyRequests {
+                retry_after_secs: 10,
+                message: "sending messages too fast; slow down".into(),
+            });
+        }
+    }
     let ctx = sqlx::query_as::<_, SendContextRow>(
         "SELECT ch.community_id, ch.last_seq_id,
                 EXISTS(SELECT 1 FROM channel_members cm WHERE cm.channel_id=ch.id AND cm.user_id=$2) AS member,
@@ -310,7 +328,7 @@ async fn pending_tail(state: &AppState) -> Option<StreamTail> {
     }
     let fetched: Result<Vec<(String, HashMap<String, String>)>, _> = state
         .valkey
-        .xrange_values(MESSAGE_STREAM, "-", "+", Some(1000))
+        .xrevrange_values(MESSAGE_STREAM, "+", "-", Some(1000))
         .await;
     let entries = std::sync::Arc::new(fetched.ok()?);
     *guard = Some((std::time::Instant::now(), entries.clone()));

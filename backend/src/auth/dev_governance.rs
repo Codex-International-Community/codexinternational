@@ -4,7 +4,7 @@ use axum::Json;
 use axum::extract::{Path, Query, State};
 use axum::http::{HeaderMap, StatusCode};
 use chrono::{DateTime, Duration, Utc};
-use fred::interfaces::{KeysInterface, PubsubInterface};
+use fred::interfaces::{KeysInterface, LuaInterface, PubsubInterface};
 use serde::{Deserialize, Serialize};
 use sqlx::{FromRow, PgPool};
 use uuid::Uuid;
@@ -371,8 +371,31 @@ pub async fn verify_root_key(
     Json(req): Json<VerifyRootKeyRequest>,
 ) -> Result<Json<VerifyRootKeyResponse>, AppError> {
     ensure_dev(&auth)?;
+    get_actor_weight(&state.pg, auth.user_id).await?;
+    if state.valkey_initialized {
+        let rl_key = format!("rl:root_key_fail:{}", auth.user_id);
+        if let Ok(Some(fails)) = state.valkey.get::<Option<i64>, _>(&rl_key).await
+            && fails >= 5
+        {
+            return Err(AppError::TooManyRequests {
+                retry_after_secs: 900,
+                message: "too many failed root key attempts; try again later".to_string(),
+            });
+        }
+    }
     let valid = has_valid_root_key_str(&state, &req.root_key);
     if !valid {
+        if state.valkey_initialized {
+            let rl_key = format!("rl:root_key_fail:{}", auth.user_id);
+            let _: Result<i64, _> = state
+                .valkey
+                .eval(
+                    "local c=redis.call('INCR',KEYS[1]); if c==1 then redis.call('EXPIRE',KEYS[1],900) end; return c",
+                    vec![rl_key],
+                    Vec::<String>::new(),
+                )
+                .await;
+        }
         return Err(AppError::Forbidden(
             "invalid or unconfigured governance root key".to_string(),
         ));
@@ -381,6 +404,31 @@ pub async fn verify_root_key(
         valid: true,
         weight: ROOT_KEY_WEIGHT,
     }))
+}
+
+async fn ensure_actor_outranks(
+    pg: &PgPool,
+    actor_id: Uuid,
+    target_id: Uuid,
+) -> Result<(), AppError> {
+    let (_, _, actor_weight) = get_actor_weight(pg, actor_id).await?;
+    if actor_id == target_id {
+        return Ok(());
+    }
+    let target: Option<(String, Option<String>)> =
+        sqlx::query_as("SELECT platform_role, platform_badge FROM users WHERE id = $1")
+            .bind(target_id)
+            .fetch_optional(pg)
+            .await?;
+    let Some((t_role, t_badge)) = target else {
+        return Err(AppError::NotFound("user not found".to_string()));
+    };
+    if actor_weight <= platform_weight(&t_role, t_badge.as_deref()) {
+        return Err(AppError::Forbidden(
+            "insufficient platform hierarchy weight".to_string(),
+        ));
+    }
+    Ok(())
 }
 
 async fn get_actor_weight(
@@ -392,6 +440,11 @@ async fn get_actor_weight(
             .bind(actor_id)
             .fetch_one(pg)
             .await?;
+    if row.0 != "dev" {
+        return Err(AppError::Forbidden(
+            "developer role required".to_string(),
+        ));
+    }
     let w = platform_weight(&row.0, row.1.as_deref());
     Ok((row.0, row.1, w))
 }
@@ -752,6 +805,7 @@ pub async fn unsuspend_user(
 ) -> Result<Json<DevUserSummary>, AppError> {
     ensure_dev(&auth)?;
     let reason = require_reason(&req.reason)?;
+    ensure_actor_outranks(&state.pg, auth.user_id, target_id).await?;
 
     let updated = sqlx::query_as::<_, DevUserSummary>(
         "UPDATE users
@@ -870,6 +924,7 @@ pub async fn unban_user(
 ) -> Result<Json<DevUserSummary>, AppError> {
     ensure_dev(&auth)?;
     let reason = require_reason(&req.reason)?;
+    ensure_actor_outranks(&state.pg, auth.user_id, target_id).await?;
 
     let updated = sqlx::query_as::<_, DevUserSummary>(
         "UPDATE users
@@ -911,6 +966,14 @@ pub async fn dev_delete_social_post(
 ) -> Result<StatusCode, AppError> {
     ensure_dev(&auth)?;
     let reason = require_reason(&req.reason)?;
+    if let Some(owner_id) =
+        sqlx::query_scalar::<_, Uuid>("SELECT user_id FROM posts WHERE id = $1")
+            .bind(post_id)
+            .fetch_optional(&state.pg)
+            .await?
+    {
+        ensure_actor_outranks(&state.pg, auth.user_id, owner_id).await?;
+    }
     let owner_id = crate::social::repo::dev_delete_post(&state, post_id).await?;
     record_audit_log(
         &state.pg,
@@ -933,6 +996,14 @@ pub async fn dev_delete_social_reply(
 ) -> Result<StatusCode, AppError> {
     ensure_dev(&auth)?;
     let reason = require_reason(&req.reason)?;
+    if let Some(owner_id) =
+        sqlx::query_scalar::<_, Uuid>("SELECT user_id FROM post_replies WHERE id = $1")
+            .bind(reply_id)
+            .fetch_optional(&state.pg)
+            .await?
+    {
+        ensure_actor_outranks(&state.pg, auth.user_id, owner_id).await?;
+    }
     let owner_id = crate::social::repo::dev_delete_reply(&state, reply_id).await?;
     record_audit_log(
         &state.pg,
@@ -981,6 +1052,7 @@ async fn execute_dev_delete_chat_message(
         .bind(message_id)
         .execute(&state.pg)
         .await?;
+    crate::ai::features::spawn_delete_indexed_content(state.pg.clone(), "message", vec![message_id]);
 
     let event = serde_json::json!({"type":"MESSAGE_DELETE","id":message_id,"channelId":channel_id});
     let _: Result<i64, _> = state

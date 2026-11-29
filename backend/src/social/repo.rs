@@ -364,6 +364,7 @@ pub async fn delete_post(state: &AppState, user_id: Uuid, post_id: Uuid) -> Resu
         .bind(post_id)
         .execute(&state.pg)
         .await?;
+    crate::ai::features::spawn_delete_indexed_content(state.pg.clone(), "post", vec![post_id]);
 
     let mut candidate_urls = reply_media_urls;
     if let Some(url) = post_media_url {
@@ -440,6 +441,7 @@ pub async fn dev_delete_post(state: &AppState, post_id: Uuid) -> Result<Uuid, Ap
         .bind(post_id)
         .execute(&state.pg)
         .await?;
+    crate::ai::features::spawn_delete_indexed_content(state.pg.clone(), "post", vec![post_id]);
 
     let mut candidate_urls = reply_media_urls;
     if let Some(url) = post_media_url {
