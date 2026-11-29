@@ -6525,3 +6525,60 @@ button.text-tag:hover {
     align-items: stretch;
   }
 }
+
+
+/* Global text-selection policy: prevent casual highlighting/copying.
+   Clipboard buttons can still copy text through their JavaScript click handlers. */
+:root,
+:root * {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+/* Keep form controls usable for editing and caret placement. */
+:root input,
+:root textarea,
+:root [contenteditable="true"],
+:root [contenteditable=""],
+:root [role="textbox"] {
+  -webkit-user-select: text;
+  user-select: text;
+  -webkit-touch-callout: default;
+}
+
+/* Opt-in escape hatch for text that must remain manually selectable. */
+:root .allow-text-selection,
+:root .allow-text-selection * {
+  -webkit-user-select: text;
+  user-select: text;
+  -webkit-touch-callout: default;
+}
+
+
+/* Suppress the visible blue selection/tap highlight on non-editable UI text. */
+:root *:not(input):not(textarea):not([contenteditable="true"]):not([contenteditable=""]):not([role="textbox"]) {
+  -webkit-user-select: none !important;
+  user-select: none !important;
+  -webkit-tap-highlight-color: transparent;
+}
+
+:root *::selection {
+  background: transparent;
+  color: inherit;
+}
+
+:root *::-moz-selection {
+  background: transparent;
+  color: inherit;
+}
+
+:root input,
+:root textarea,
+:root [contenteditable="true"],
+:root [contenteditable=""],
+:root [role="textbox"] {
+  -webkit-user-select: text !important;
+  user-select: text !important;
+  -webkit-tap-highlight-color: auto;
+}
