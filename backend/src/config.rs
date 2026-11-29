@@ -149,6 +149,7 @@ pub struct AppConfig {
     pub r2_bucket_name: String,
     pub r2_public_base_url: String,
     pub aws_lambda_video_fn: String,
+    pub aws_lambda_light_fn: String,
     pub msg_flush_interval_ms: u64,
     pub counter_flush_interval_ms: u64,
     pub cors_allowed_origins: Vec<String>,
@@ -291,6 +292,7 @@ impl AppConfig {
                 }
             },
             aws_lambda_video_fn: get_or("AWS_LAMBDA_VIDEO_FN", ""),
+            aws_lambda_light_fn: get_or("AWS_LAMBDA_LIGHT_FN", ""),
             msg_flush_interval_ms: parse_u64("MSG_FLUSH_INTERVAL_MS", 250)?,
             counter_flush_interval_ms: parse_u64("COUNTER_FLUSH_INTERVAL_MS", 500)?,
             cors_allowed_origins: get_or(
