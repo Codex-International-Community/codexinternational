@@ -6664,7 +6664,6 @@ button.text-tag:hover {
     transform: translate3d(0, 0, 0);
     pointer-events: auto;
     z-index: 2;
-    transition-delay: 0s;
   }
 
   .settings-modal .settings-pane {
