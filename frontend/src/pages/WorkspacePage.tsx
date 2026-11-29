@@ -246,23 +246,6 @@ export function WorkspacePage({
   useEffect(() => {
     void refreshOnDuty()
   }, [refreshOnDuty])
-  const [pageTransition, setPageTransition] = useState<'slide-forward' | 'slide-backward' | null>(null)
-  const previousViewRef = useRef<View>(initialRoute.view)
-
-  useLayoutEffect(() => {
-    const previousView = previousViewRef.current
-    previousViewRef.current = view
-    if (previousView === view) return
-    const navbarOrder: View[] = ['home', 'channel', 'dm', 'social', 'channels', 'people', 'discover', 'settings', 'bots', 'notifications', 'pinned', 'profile']
-    const previousIndex = navbarOrder.indexOf(previousView)
-    const nextIndex = navbarOrder.indexOf(view)
-    if (previousIndex >= 0 && nextIndex >= 0) {
-      setPageTransition(nextIndex >= previousIndex ? 'slide-forward' : 'slide-backward')
-    } else {
-      setPageTransition('slide-forward')
-    }
-  }, [view])
-
   const [serverId, setServerId] = useState(initialRoute.serverId)
   const [channelId, setChannelId] = useState(initialRoute.channelId)
   const [dmId, setDmId] = useState(initialRoute.dmId)
@@ -1500,7 +1483,7 @@ export function WorkspacePage({
 
   return (
     <div
-      className={`app-shell theme-${data.theme} ${isMobile ? 'viewport-mobile' : 'viewport-desktop sidebar-persistent'} ${pageTransition ? `page-transition-${pageTransition}` : ''} view-${view} ${view === 'discover' ? 'has-no-channel-sidebar' : ''}`}
+      className={`app-shell theme-${data.theme} ${isMobile ? 'viewport-mobile' : 'viewport-desktop sidebar-persistent'} view-${view} ${view === 'discover' ? 'has-no-channel-sidebar' : ''}`}
     >
       {!isMobile && (
         <ServerRail
