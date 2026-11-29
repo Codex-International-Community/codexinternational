@@ -139,7 +139,11 @@ async fn test_uid_generation_opt_in_login_oauth_password_gate_and_reserved_slots
         .unwrap();
     run_migrations(&pool).await.unwrap();
 
-    let state = Arc::new(AppState::connect_lazy(cfg.clone()).unwrap());
+    let state = Arc::new(
+        AppState::connect(cfg.clone())
+            .await
+            .expect("live postgres + valkey"),
+    );
     let app = app_router(state.clone());
 
     let tag = &Uuid::now_v7().simple().to_string()[..10];
