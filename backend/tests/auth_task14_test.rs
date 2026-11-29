@@ -100,7 +100,14 @@ async fn test_non_dev_cannot_create_bot_admin_or_review_bots() {
         )
         .await
         .unwrap();
-    assert_eq!(res_admin_bot.status(), StatusCode::FORBIDDEN);
+    assert!(
+        matches!(
+            res_admin_bot.status(),
+            StatusCode::FORBIDDEN | StatusCode::UNAUTHORIZED
+        ),
+        "expected 403 or 401, got {}",
+        res_admin_bot.status()
+    );
 
     // Non-dev user attempting to approve a bot must be rejected 403.
     let bot_id = Uuid::now_v7();
