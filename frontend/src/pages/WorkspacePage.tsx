@@ -1500,7 +1500,7 @@ export function WorkspacePage({
 
   return (
     <div
-      className={`app-shell theme-${data.theme} ${isMobile ? 'viewport-mobile' : 'viewport-desktop sidebar-persistent'} ${pageTransition ? `page-transition-${pageTransition}` : ''} view-${view} ${view === 'discover' ? 'has-no-channel-sidebar' : ''}`}
+      className={`app-shell theme-${data.theme} ${isMobile ? 'viewport-mobile' : 'viewport-desktop sidebar-persistent'} ${isMobile && pageTransition ? `page-transition-${pageTransition}` : ''} view-${view} ${view === 'discover' ? 'has-no-channel-sidebar' : ''}`}
     >
       {!isMobile && (
         <ServerRail
@@ -1637,6 +1637,7 @@ export function WorkspacePage({
 
       <main className="workspace">
         <Topbar
+          key={isMobile ? view : undefined}
           view={view}
           title={title}
           channel={channel}
@@ -1710,7 +1711,10 @@ export function WorkspacePage({
           />
         )}
 
-        <div className={`workspace-body ${!showMembersPanel && view !== 'social' ? 'workspace-body--single' : ''}`}>
+        <div
+          key={isMobile ? view : undefined}
+          className={`workspace-body ${!showMembersPanel && view !== 'social' ? 'workspace-body--single' : ''}`}
+        >
           <section className="chat-panel">
             {view === 'not-found' ? (
               <NotFoundView
