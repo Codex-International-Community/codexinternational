@@ -22,7 +22,7 @@
   - **Fase 2 (Produk Mendatang):** Threads/X Feed (`posts`, nested replies, repost/quote).
   - **Fase 3 (Produk Mendatang):** Integrasi lanjutan (webhook GitHub otomatis untuk `COMMIT`/`PR`, bot komunitas, dll.).
   - **Fase 4+ (Wacana Portal Eksternal):** Portal terpisah untuk HRD, Client Job Escrow, dan halaman publik Portfolio Terverifikasi.
-  - **Monetisasi & Ekosistem Backend (Fase 6–9+ di `TASKS.md`):** Managed Bot Hosting via Pterodactyl (`DEC-17`), Billing Core DOKU + Paywall Keseriusan + Anti-Ban Evasion APK (`P§9.1`–`P§9.3`), Escrow Job IT / Bounty Mikro & Hackathon (`P§9.4`), serta Creator Pool Threads (setelah Fase 2 Threads memiliki traffic organik).
+  - **Monetisasi & Ekosistem Backend (Fase 6–8+ di `TASKS.md`):** Self-Hosted Bot Ecosystem / BYOB (Managed Bot Hosting via Pterodactyl ditunda), Billing Core DOKU + Paywall Keseriusan (gratis di fase awal via *invite* berbatas waktu/personal admin, berbayar untuk pendaftar publik & anti-ban evasion) + Anti-Ban Evasion APK (`P§9.1`–`P§9.3`), Escrow Job IT / Bounty Mikro & Hackathon (`P§9.4`), serta Creator Pool Threads (setelah Threads memiliki traffic organik). Dukungan lintas bidang (LaTeX, 3D, dll.) dibuka bertahap sesuai *demand*.
   - **Di Luar Scope Implementasi Backend Sekarang:** Implementasi UI Frontend React TS dan modul Native Kotlin di Capacitor APK (backend menyediakan kontrak REST/WS, Presigned R2 upload, Outbox idempotency `client_msg_id`, delta gap-sync `seq_id`, endpoint direct-reply untuk background service Kotlin, serta verifikasi `X-Device-Fingerprint`).
 
 ---
@@ -42,7 +42,7 @@
 | **R2 Raw Prefix** | Prefix sementara di Cloudflare R2 (`raw/videos/`, dibersihkan otomatis oleh R2 Lifecycle Policy setelah 24 jam) sebagai target presigned PUT video sekaligus URL playback instan di detik ke-0 khusus video `<= 50 MB` ber-codec H.264 sebelum versi `/compressed` siap. |
 | **Fairy Godmother Bot (`Godmother Bot`)** | Nama resmi sistem/ekosistem bot CodexInternational (singkatan: **Godmother Bot**) dengan format prefix & suffix token `fgdm-{kataacak+angkaacak}cdxintrcom`. |
 | **Codexter** | *Short name* / namespace infrastruktur resmi dari **CodexInternational** (dipakai pada `CODEXTER_BOT_TOKEN`, org GitHub, dan nama container). |
-| **Paywall Keseriusan** | Biaya masuk sekali bayar selamanya (`Rp10.000` dengan trial `Super` 14 hari atau `Rp15.000` dengan trial `Super` 30 hari) untuk membuka akses tulis dari mode pra-bayar `READ_ONLY`. |
+| **Paywall Keseriusan** | Biaya masuk sekali bayar selamanya (`Rp10.000` dengan trial `Super` 14 hari atau `Rp15.000` dengan trial `Super` 30 hari) untuk membuka akses tulis dari mode pra-bayar `READ_ONLY` bagi pendaftar publik di luar jalur *invite* komunitas maupun pencegahan *ban evasion*. |
 | **Slot Jumbo** | Kuota khusus tier `sudo` (5 slot per jendela *rolling* 30 hari) untuk mengunggah video di atas batas reguler 500 MB hingga hard cap **1 GB** (maks 300s 4K / 600s `<= 1440p`), direservasi atomik di `/media/presign`. |
 | **Terompet** | Fitur pin/pengumuman sementara di dalam channel (1 slot aktif/channel, TTL 15–30 menit, cooldown 24 jam/user, dapat dilepas moderator). |
 
@@ -580,10 +580,10 @@ codexinternational/
     ├── migrations/
     │   ├── 0001_init.sql                # DDL Fase 1 (P§1.3)
     │   ├── 0002_user_uid.sql .. 0007_media_quality_tier.sql # Governance, on_duty, server menu & media tier
-    │   ├── 0008_archive.sql             # DDL Arsip Hot/Cold & Tombstones (P§8)
-    │   ├── 0009_managed_bots.sql        # DDL Fase 6 Managed Bot Pterodactyl (DEC-17)
-    │   ├── 0010_billing.sql             # DDL Fase 7 Billing DOKU, Entitlements & Device Ban (P§9.2)
-    │   └── 0011_escrow_hackathon.sql    # DDL Fase 8 Escrow & Hackathon (P§9.4)
+    │   ├── 0008_social_posts.sql .. 0011_dev_panel_verified_reports.sql # Social threads, friends, stickers, dev panel
+    │   ├── 0012_archive.sql             # DDL Arsip Hot/Cold & Tombstones (P§8)
+    │   ├── 0013_ai_native.sql           # DDL Fase 7 AI Native (P§9)
+    │   └── 0014_moat_features.sql       # DDL Fase 8 Moat Komunitas IT (P§10)
     ├── src/
     │   ├── main.rs                      # Bootstrap Axum + Workers (bisa toggle via env role)
     │   ├── config.rs                    # Membaca .env/OS env & hard-fail guardrails (INV-13)
@@ -656,14 +656,14 @@ codexinternational/
 | **DEC-14** | **Hierarki 2-Layer (`dev` di platform; `Superadmin` pembuat komunitas vs `Admin` biasa di komunitas) & Bot Terpisah:** Bot dipisahkan ke tabel `bots` dengan `chmod`-style `privilege_mode` (`1=READ, 2=WRITE, 4=MOD, 8=ADMIN`); `Superadmin` komunitas bisa membawa/memasang bot setelah disetujui (`APPROVED`) oleh `dev`. | Memisahkan otoritas pembuat platform (`dev`) dari pemilik komunitas (`Superadmin`) dan admin delegasi (`Admin`), mencegah bot berbahaya masuk komunitas tanpa review `dev`, serta menjaga blast radius VPS bot = 0. |
 | **DEC-15** | Hierarki wewenang dipisah menjadi **`dev`** (global platform creator, tertinggi di sistem) di atas **`Superadmin`** (pembuat/pemilik komunitas & channel, kebal terhadap aksi `Admin`), di atas **`Admin`** (pengurus komunitas), dan **`Member`**. | Mencerminkan pola pembuat grup vs admin biasa ala WA/Discord sekaligus menjaga batas jelas antara pemilik platform (`dev`) dan pemilik komunitas (`Superadmin`). |
 | **DEC-16** | Menambahkan **Brevo SMTP OTP (`lettre`, send-as custom domain; inbound via Cloudflare Email Routing → Gmail)** dan **Global Exponential Backoff Rate Limiter** (auto-reset **24 jam**) pada seluruh API & pengiriman OTP. | Memungkinkan pengiriman email resmi berdomain sendiri (SPF/DKIM) tanpa biaya mailbox berbayar, mencegah abuse kuota SMTP Brevo, serta melindungi seluruh endpoint API tanpa mengunci user selamanya berkat jendela reset 24 jam. |
-| **DEC-17** | **Managed Bot Hosting (Add-On Berbayar) via Pterodactyl Application API di VPS Terpisah:** User gratis tetap menjalankan bot di VPS sendiri (*BYO VPS*); user yang berlangganan add-on *Managed Bot* di-provision container otomatis via Pterodactyl Application API di **node/VPS Wings yang terpisah total** dari VPS inti. | Memberi jalur monetisasi utilitas nyata untuk menutup biaya infra bagi user yang tidak ingin mengurus VPS sendiri, sambil menjaga isolasi kegagalan & keamanan VPS inti (Postgres/Valkey/Axum). |
+| **DEC-17** | **Self-Hosted Bot Ecosystem (BYOB — Bring Your Own Bot); Managed Bot Hosting Ditunda:** Admin/developer komunitas men-setup dan menjalankan server bot sendiri di VPS/server masing-masing menggunakan `bot_tokens` (`Authorization: Bot <token>`, wajib `APPROVED` oleh `dev`). Opsi *Managed Bot Hosting* ditunda ke fase lanjutan. | Mengurangi kompleksitas operasional dan beban infrastruktur di fase awal komunitas sambil tetap membuka ekosistem bot yang aman (`INV-14`, `INV-15`) tanpa blast radius ke VPS inti. |
 | **DEC-18** | **Tiered Hot/Cold Message Archive (`>= 1 tahun` ke R2 `jsonl.zst`) + Tombstone Overlay + Pagination `before_seq`:** Arsip dibaca stateless streaming tanpa cache Valkey; mutasi moderasi/hapus tidak pernah menulis ulang file R2. | Menjaga ukuran Postgres dan backup harian tetap ramping sementara 99% aktivitas harian tetap dilayani dari hot storage tanpa kompleksitas cache invalidation. |
 | **DEC-19** | **Kompresi Video Universal Tanpa Passthrough (Maxrate Monotonik):** Ladder `Free` (25 MB/180s + kuota harian), `Super` (200 MB/300s 2K), `sudo` (500 MB/300s 4K + 5× Jumbo maks 1 GB: 4K 300s / `<=1440p` 600s, cap storage 20 GB/user); cutoff `/raw` di `<= 50 MB` H.264; R2 Standard untuk media aktif/retensi berbayar & R2 Infrequent Access khusus arsip teks `>= 1 tahun`. | Menjamin persepsi kualitas HD bertingkat tanpa melanggar batas fisik/timeout Lambda, melindungi margin dari beban user gratis, serta menghindari biaya retrieval R2 IA pada media aktif. |
 | **DEC-20** | **Billing DOKU QRIS-First & SKU Universal Terkonsolidasi:** 2 tier user universal (`Super` Rp15k/bln atau Rp150k/thn; `sudo` Rp25k/bln atau Rp250k/thn — tahunan bayar 10× dapat 12 bln) + `Super Server` (Rp50k/bln atau Rp120k/3bln, patungan *Boost Meter*) + `Managed Bot` + paket `Terompet` (mis. 5× = Rp15k); disimpan via `plans.entitlements JSONB`. Tolak pemisahan langganan Chat vs Threads, diskon pelajar, gift sub, dan harga korporat. | Mencegah fragmentasi SKU & kebingungan user, mengoptimalkan struktur fee DOKU (transaksi `> Rp100k` kena MDR 0,7% tanpa fee flat Rp1.110), serta patuh larangan surcharge QRIS BI. |
 | **DEC-21** | **Escrow Job IT & Bounty Mikro (Pola A + Explicit `on_duty` Gate):** Buyer bayar QRIS/VA ke platform → seller kerja → buyer `CONFIRMED` (atau auto-confirm 3×24j) → pencairan BI-FAST dieksekusi melalui klik eksplisit `dev` `on_duty` (`scope = 'global'`, SLA 24 jam → eskalasi `Founder`/`Vice Founder`). Fee platform 6% (min Rp5.000) mode INC/EXC dengan MDR diserap fee platform; payout fee dinamis ditanggung seller; AC checklist berbobot (*partial release*); Closed Beta dibatasi cap nominal. | Menjawab keterbatasan Direct API QRIS DOKU yang belum mendukung hold/split native, mencegah auto-drain berisiko saat dev sekadar online, serta membatasi eksposur risiko regulasi PJP awal. |
 | **DEC-22** | **Hackathon & Pemisahan Portal Eksternal (Fase 4+):** Tiket Rp15k–25k, *prize pool* `seed + 70% × tiket + sponsor` live di Valkey, repo template dibuat otomatis oleh org GitHub Codexter, viva final 5 menit, PPh 21 dipotong penyelenggara. Portal HRD/Client/Portfolio Terverifikasi dipisah ke wacana Fase 4+. | Mencegah joki secara native lewat histori commit/PR, mematuhi kewajiban potong pajak hadiah, dan menjaga fokus eksekusi backend inti di Fase 1–3. |
 | **DEC-23** | **Creator Threads (Backlog Pasca-Fase 2 Threads Hidup):** Pool plafon 25% NET subs + sponsor; poin murni berbasis sinyal dampak (`Save`, `Share`, `Upvote_trusted`, `Dwell`, `-Report`) tanpa bayaran flat per-post; anti-spam berbasis tangga XP/Level (bukan paywall post satuan); settlement delay 14 hari; min payout Rp100k rollover. | Mencegah subsidi kas platform, mencegah fragmentasi konten akibat `Rp/post`, dan menjaga *cold start* organik Threads. |
-| **DEC-24** | **Paywall Keseriusan + Anti-Ban Evasion APK (Zero-Trust & Data Minimization):** User baru masuk mode `READ_ONLY` hingga membayar sekali bayar selamanya (`Rp10.000` + trial `Super` 14 hari, atau `Rp15.000` + trial `Super` 30 hari). Khusus APK menggunakan hash SHA-256 non-invasif (`ANDROID_ID` + Widevine `MediaDrm`) yang hanya disimpan permanen saat *permanent suspend* (unban manual khusus `dev` `on_duty` untuk kasus HP bekas). | Menyaring *spammer* dan mematikan *ban evasion* lewat kombinasi friksi ekonomi + perangkat tanpa memindai proses/memori OS yang tidak cocok bagi komunitas IT. |
+| **DEC-24** | **Onboarding Invite-First Gratis + Paywall Keseriusan & Anti-Ban Evasion APK:** Di fase awal komunitas, member yang masuk melalui *invite link* berbatas waktu atau *invite personal* admin langsung berstatus `ACTIVE` gratis. Setelah fase awal / untuk pendaftar publik tanpa *invite* serta pelaku *ban evasion*, user masuk mode `READ_ONLY` hingga membayar sekali bayar selamanya (`Rp10.000` + trial `Super` 14 hari, atau `Rp15.000` + trial `Super` 30 hari). Khusus APK menggunakan hash SHA-256 non-invasif (`ANDROID_ID` + Widevine `MediaDrm`) yang hanya disimpan permanen saat *permanent suspend* (unban manual khusus `dev` `on_duty` untuk kasus HP bekas). | Menghilangkan gesekan masuk bagi komunitas awal (pelajar/mahasiswa) sambil tetap menyaring *spammer* publik dan mematikan *ban evasion* lewat kombinasi friksi ekonomi + perangkat tanpa memindai proses/memori OS. |
 
 ---
 
@@ -690,23 +690,27 @@ codexinternational/
 ## P§8. Tiered Message Archive (`before_seq`), Tombstone Overlay & Retensi Media R2
 
 ### P§8.1 Arsitektur Hot/Cold Storage (`DEC-18`)
+
 - **Hot Storage (PostgreSQL):** Menyimpan pesan aktif `< 1 tahun` agar query harian tetap cepat dan ukuran disk/backup VPS terkendali.
 - **Cold Storage (Cloudflare R2 — Storage Class *Infrequent Access*):** Worker `cleaner` secara berkala memindahkan pesan berumur `>= 1 tahun` per chunk ke R2 dalam format `archive/{channel_id}/{min_seq}_{max_seq}.jsonl.zst` (memakai kelas **R2 Infrequent Access** `$0,01/GB-bln` karena sangat jarang dibuka), mencatat metadata ke tabel `archive_manifests` (`channel_id`, `min_seq`, `max_seq`, `r2_object_key`), lalu menghapus baris dari `messages`.
 - **Stateless Streaming Decompression:** Pembacaan arsip menggunakan `async-compression` (`zstd`, `tokio`) + `tokio::io::AsyncBufReadExt::lines()` secara stateless langsung dari R2 tanpa cache arsip di Valkey.
 
 ### P§8.2 Pagination `before_seq`
+
 - Endpoint `GET /messages` menggunakan cursor `before_seq` dan `limit` (default 50) untuk scroll mundur di seluruh channel (DM dan community); `after_seq` tetap dipertahankan untuk catch-up/reconnect WebSocket.
 - **Hot Path:** Query `WHERE channel_id = $1 AND seq_id < $2 AND deleted_at IS NULL ORDER BY seq_id DESC LIMIT 50`. Jika hasil = 50 baris, langsung kembalikan tanpa menyentuh R2.
 - **Boundary Crossing:** Jika DB mengembalikan `< 50` baris, cari 1 manifest terbaru di `archive_manifests` dengan `max_seq <= seq_terakhir_di_db`, stream-decompress dari R2, ambil sisa baris teratas, lalu gabungkan dalam satu array response.
 - **Cold Path:** Jika DB mengembalikan 0 baris, rujuk langsung ke `archive_manifests` berdasarkan `before_seq`, tarik file R2 terkait, saring `seq_id < before_seq`, dan ambil 50 item.
 
 ### P§8.3 Tombstone Overlay (Immutable R2)
+
 - File `jsonl.zst` di R2 bersifat **100% write-once / immutable** (dilarang melakukan siklus download → edit → re-upload).
 - **`archive_tombstones`:** Composite PK `(channel_id, message_id)`, `seq_id`, `action_type` (`USER_DELETED` | `MOD_REMOVED`), `audit_log_id` (opsional, terhubung ke audit log `on_duty`).
 - **`wiped_archive_users`:** Menyimpan `(user_id, wiped_before_seq)` untuk penghapusan akun yang mewajibkan isi pesan ikut hilang.
 - **Filter-on-Read:** Saat menarik file R2, backend menjalankan query paralel (`tokio::join!`) ke kedua tabel tersebut untuk rentang `seq_id` terkait, memuat ke `HashMap`/`HashSet` di memori Rust (pencarian O(1)): `USER_DELETED` atau user di `wiped_archive_users` di-skip; `MOD_REMOVED` tetap mengirim kerangka pesan dengan konten diganti placeholder moderasi. File arsip hanya menyimpan `author_id` agar anonimisasi profil otomatis saat hydration.
 
 ### P§8.4 Retensi Media R2 (> 3 Bulan) & Storage Class (`DEC-19`)
+
 - **Retensi Media:** Worker `cleaner` menghapus objek media R2 berumur `> 3 bulan` dan menandai `media_assets.status = 'EXPIRED'` (baris pesan teks tetap dipertahankan), **kecuali** untuk:
   - Channel community milik server dengan langganan **`Super Server`** aktif.
   - Channel DM di mana salah satu pihak (pengirim atau penerima) memiliki langganan **`Super` / `sudo`** aktif.
@@ -762,6 +766,6 @@ codexinternational/
 | :--- | :--- | :--- |
 | **Solved-to-Wiki** | `wiki_articles`; `POST /api/v1/moat/wiki/from-channel/{id}`, `POST /api/v1/moat/wiki/from-post/{id}`, `GET /api/v1/moat/wiki`, `GET /api/v1/moat/wiki/{slug}` | Mengubah diskusi chat/thread menjadi artikel Q&A terstruktur (dengan sintesis AI DeepSeek atau fallback ringkasan). `GET` bersifat **public read-only** (`OptionalAuthUser`) untuk SEO. |
 | **Verified Builder Profile** | `GET /api/v1/moat/builders/{username}`, `GET /api/v1/moat/builders/{username}/badge.svg` | Agregasi *Proof-of-Work* (`global_level`, `global_xp`, `approved_contributions`, `solved_wiki_count`, `posts_count`, `skills`) serta badge SVG untuk GitHub README. |
-| **Runnable Code Snippets & Diff** | `code_snippets`; `POST /api/v1/moat/snippets`, `GET /api/v1/moat/snippets/{id}`, `POST /api/v1/moat/snippets/{id}/ai-explain` | Lampiran kode/diff terstruktur (maks 32 KB) untuk sandbox client-side & inline diff viewer, plus penjelasan diff berbasis AI. |
+| **Runnable Code Snippets & Diff** | `code_snippets`; `POST /api/v1/moat/snippets`, `GET /api/v1/moat/snippets/{id}`, `POST /api/v1/moat/snippets/{id}/ai-explain` | Lampiran kode/diff terstruktur (maks 32 KB) untuk **client-side Wasm Runner** (bahasa ditambah bertahap, broadcast hasil via `/ws` dengan `code_sha256` & batas payload 10 KB/200 baris) serta penjelasan diff berbasis AI. *(Planning fase lanjutan: Sandbox VM berbasis Fly.io Sprites untuk full-repo, termasuk kuota di `Super Server` dan dapat dibeli satuan).* |
 | **Skill Radar & Question Routing** | `user_skill_tags`, `help_radar_questions`; `GET/PUT /api/v1/moat/skills/me`, `POST/GET /api/v1/moat/radar/questions`, `POST /api/v1/moat/radar/questions/{id}/solve` | Pemetaan keahlian member (`opt_in`), pencocokan otomatis hingga 5 ahli saat pertanyaan dibuat, dan penambahan skor skill saat ditandai `SOLVED`. |
 | **Channel ↔ Threads Bridge** | `posts.source_channel_id`, `channels.resolution_post_id`, `channels.resolution_note`; `POST /api/v1/moat/channels/{id}/open-thread`, `GET/PUT/DELETE /api/v1/moat/channels/{id}/resolution` | Membuka topik diskusi baru di Threads langsung dari sebuah channel (*open topic*), serta menautkan channel ke postingan penyelesaian resmi (`resolution_post_id`). |

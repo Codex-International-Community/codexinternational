@@ -129,6 +129,7 @@ impl EmailSender for BrevoEmailSender {
 
         let subject = match purpose {
             "login" => "Your Codexter login code",
+            "register" => "Verify your Codexter registration",
             "verify_email" => "Verify your Codexter email address",
             _ => "Your Codexter verification code",
         };
@@ -156,7 +157,14 @@ impl EmailSender for BrevoEmailSender {
                 .map_err(|e| AppError::Internal(anyhow::anyhow!("failed to build email: {e}")))?;
 
         let mailer = AsyncSmtpTransport::<Tokio1Executor>::starttls_relay(&self.host)
-            .map_err(|e| AppError::Internal(anyhow::anyhow!("SMTP relay init failed: {e}")))?
+            .map_err(|e| {
+                tracing::error!(error = %e, "SMTP relay init failed");
+                AppError::ServiceUnavailable {
+                    retry_after_secs: 30,
+                    message: "Email delivery temporarily unavailable. Please try again shortly."
+                        .to_string(),
+                }
+            })?
             .port(self.port)
             .credentials(Credentials::new(
                 self.username.clone(),
@@ -164,10 +172,14 @@ impl EmailSender for BrevoEmailSender {
             ))
             .build();
 
-        mailer
-            .send(email)
-            .await
-            .map_err(|e| AppError::Internal(anyhow::anyhow!("Brevo SMTP send failed: {e}")))?;
+        mailer.send(email).await.map_err(|e| {
+            tracing::error!(error = %e, "Brevo SMTP send failed");
+            AppError::ServiceUnavailable {
+                retry_after_secs: 30,
+                message: "Email delivery temporarily unavailable. Please try again shortly."
+                    .to_string(),
+            }
+        })?;
 
         Ok(())
     }
@@ -216,26 +228,17 @@ pub async fn send_otp(
     let backoff_key = format!("rl:backoff:otp_send:{email_hash}");
     let now = Utc::now().timestamp();
 
-    let res: Vec<i64> = state
+    let blocked_until: Option<i64> = state
         .valkey
-        .eval(
-            OTP_BACKOFF_LUA,
-            vec![backoff_key],
-            vec![
-                now.to_string(),
-                OTP_BASE_COOLDOWN_SECS.to_string(),
-                OTP_MAX_COOLDOWN_SECS.to_string(),
-                BACKOFF_RESET_SECS.to_string(),
-            ],
-        )
-        .await?;
-
-    let allowed = res.first().copied().unwrap_or(0) == 1;
-    let retry_after = res.get(1).copied().unwrap_or(60);
-
-    if !allowed {
+        .hget(&backoff_key, "blocked_until")
+        .await
+        .unwrap_or(None);
+    if let Some(until) = blocked_until
+        && until > now
+    {
+        let retry_after = (until - now).max(1) as u64;
         return Err(AppError::TooManyRequests {
-            retry_after_secs: retry_after.max(1) as u64,
+            retry_after_secs: retry_after,
             message: format!("please wait {retry_after}s before requesting another OTP"),
         });
     }
@@ -257,7 +260,33 @@ pub async fn send_otp(
         .expire::<(), _>(&otp_key, OTP_TTL_SECS, None)
         .await?;
 
-    state.email_sender.send_otp(&email, &code, purpose).await?;
+    if let Err(err) = state.email_sender.send_otp(&email, &code, purpose).await {
+        let _ = state.valkey.del::<(), _>(&otp_key).await;
+        return Err(err);
+    }
+
+    let res: Vec<i64> = state
+        .valkey
+        .eval(
+            OTP_BACKOFF_LUA,
+            vec![backoff_key],
+            vec![
+                now.to_string(),
+                OTP_BASE_COOLDOWN_SECS.to_string(),
+                OTP_MAX_COOLDOWN_SECS.to_string(),
+                BACKOFF_RESET_SECS.to_string(),
+            ],
+        )
+        .await?;
+
+    let allowed = res.first().copied().unwrap_or(0) == 1;
+    let retry_after = res.get(1).copied().unwrap_or(60);
+    if !allowed {
+        return Err(AppError::TooManyRequests {
+            retry_after_secs: retry_after.max(1) as u64,
+            message: format!("please wait {retry_after}s before requesting another OTP"),
+        });
+    }
 
     Ok(Json(SendOtpResponse {
         sent: true,
@@ -288,21 +317,21 @@ end
 return {2, next_attempts}
 "#;
 
-/// Verifies a 6-digit OTP against its Valkey SHA-256 hash (max 5 attempts, `INV-16`).
-pub async fn verify_otp(
-    State(state): State<Arc<AppState>>,
-    Json(req): Json<VerifyOtpRequest>,
-) -> Result<(axum::http::HeaderMap, Json<VerifyOtpResponse>), AppError> {
-    let email = validate_email(&req.email)?;
-    let purpose = normalize_purpose(req.purpose.as_deref())?;
-    let code = req.code.trim();
+/// Verifies and consumes a 6-digit OTP from Valkey (max 5 attempts, `INV-16`).
+pub(crate) async fn consume_otp(
+    state: &AppState,
+    email: &str,
+    purpose: &str,
+    raw_code: &str,
+) -> Result<(), AppError> {
+    let code = raw_code.trim();
     if code.len() != 6 || !code.chars().all(|c| c.is_ascii_digit()) {
         return Err(AppError::BadRequest(
             "OTP code must be 6 digits".to_string(),
         ));
     }
 
-    let email_hash = hash_token(&email);
+    let email_hash = hash_token(email);
     let otp_key = format!("auth:otp:{purpose}:{email_hash}");
     let candidate_digest = hash_token(&format!("{purpose}:{email}:{code}"));
 
@@ -316,18 +345,24 @@ pub async fn verify_otp(
         .await?;
 
     match res.first().copied().unwrap_or(0) {
-        1 => {}
-        -1 => {
-            return Err(AppError::Unauthorized(
-                "maximum OTP attempts exceeded; please request a new code".to_string(),
-            ));
-        }
-        _ => {
-            return Err(AppError::Unauthorized("invalid or expired OTP".to_string()));
-        }
+        1 => Ok(()),
+        -1 => Err(AppError::Unauthorized(
+            "maximum OTP attempts exceeded; please request a new code".to_string(),
+        )),
+        _ => Err(AppError::Unauthorized("invalid or expired OTP".to_string())),
     }
+}
 
-    if purpose == "verify_email" {
+/// Verifies a 6-digit OTP against its Valkey SHA-256 hash (max 5 attempts, `INV-16`).
+pub async fn verify_otp(
+    State(state): State<Arc<AppState>>,
+    Json(req): Json<VerifyOtpRequest>,
+) -> Result<(axum::http::HeaderMap, Json<VerifyOtpResponse>), AppError> {
+    let email = validate_email(&req.email)?;
+    let purpose = normalize_purpose(req.purpose.as_deref())?;
+    consume_otp(&state, &email, purpose, &req.code).await?;
+
+    if purpose == "verify_email" || purpose == "register" {
         let _res = sqlx::query(
             "UPDATE users
              SET email_verified_at = COALESCE(email_verified_at, NOW()), updated_at = NOW()
@@ -446,9 +481,10 @@ pub async fn verify_otp(
 fn normalize_purpose(raw: Option<&str>) -> Result<&'static str, AppError> {
     match raw.unwrap_or("login").trim() {
         "login" | "" => Ok("login"),
+        "register" => Ok("register"),
         "verify_email" => Ok("verify_email"),
         other => Err(AppError::BadRequest(format!(
-            "unsupported OTP purpose '{other}'; expected 'login' or 'verify_email'"
+            "unsupported OTP purpose '{other}'; expected 'login', 'register', or 'verify_email'"
         ))),
     }
 }

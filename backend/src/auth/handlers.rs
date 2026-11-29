@@ -31,6 +31,7 @@ pub struct RegisterRequest {
     pub display_name: String,
     pub email: String,
     pub password: String,
+    pub otp_code: String,
     pub device_name: Option<String>,
     pub platform: Option<String>,
     pub turnstile_token: Option<String>,
@@ -72,6 +73,7 @@ pub async fn register(
     let email = validate_email(&req.email)?;
     validate_password(&req.password)?;
     let platform = normalize_platform(req.platform.as_deref())?;
+    crate::auth::otp::consume_otp(&state, &email, "register", &req.otp_code).await?;
 
     let password_hash = state.password_hasher.hash_password(req.password).await?;
 

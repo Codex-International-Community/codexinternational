@@ -36,10 +36,10 @@ codexinternational/
     ├── migrations/
     │   ├── 0001_init.sql                # DDL Fase 1 (PRD P§1.3)
     │   ├── 0002_user_uid.sql .. 0007_media_quality_tier.sql # Governance, on_duty, server menu & media tier
-    │   ├── 0008_archive.sql             # DDL Task 2.7: archive_manifests, tombstones, wiped_users
-    │   ├── 0009_managed_bots.sql        # DDL Fase 6: Managed Bot Pterodactyl (DEC-17)
-    │   ├── 0010_billing.sql             # DDL Fase 7: plans, subscriptions, payments, ledger_entries, banned_device_hashes, banned_identities (PRD P§9.2)
-    │   └── 0011_escrow_hackathon.sql    # DDL Fase 8: Escrow jobs/AC/disputes & Hackathon events (PRD P§9.4)
+    │   ├── 0008_social_posts.sql .. 0011_dev_panel_verified_reports.sql # Social threads, friends, stickers, dev panel
+    │   ├── 0012_archive.sql             # DDL Task 2.7: archive_manifests, tombstones, wiped_users
+    │   ├── 0013_ai_native.sql           # DDL Fase 7: ai_api_keys, ai_message_embeddings, ai_triage_reports, ai_voice_transcripts
+    │   └── 0014_moat_features.sql       # DDL Fase 8: wiki_articles, code_snippets, user_skill_tags, help_radar_questions
     ├── src/
     │   ├── main.rs                      # Bootstrap Axum + Workers
     │   ├── config.rs                    # Task 0.2 & 7.2: Baca .env & guardrails hard-fail (INV-13)
@@ -199,7 +199,7 @@ codexinternational/
   1. **Red:** Tulis unit test untuk `has_permission()` (termasuk bypass `PERM_ADMINISTRATOR`), validasi hierarki `position`, dan `calculate_level(xp)`.
   2. **Green:** Implementasikan bitmask helper dan level calculator.
 - **DoD:**
-  - [ ] Unit test domain 100% lulus.
+  - [x] Unit test domain 100% lulus.
 
 ### Phase Gate 1
 
@@ -443,21 +443,21 @@ codexinternational/
 
 ---
 
-## FASE 6 — ADD-ON & MONETISASI: MANAGED BOT HOSTING VIA PTERODACTYL (Task 6.1)
+## FASE 6 — SELF-HOSTED BOT ECOSYSTEM (BYOB: BRING YOUR OWN BOT) (Task 6.1)
 
-**Fokus Utama:** Provisioning otomatis container bot berbayar melalui **Pterodactyl Application API** pada VPS/node Wings yang terpisah dari VPS inti (`DEC-17`).
+**Fokus Utama:** Memberikan jalur penuh bagi developer/admin komunitas untuk men-setup dan menjalankan server bot mereka sendiri (*Self-Hosted / BYOB*) di atas kontrak `bots` & `bot_tokens` (`DEC-14`, `DEC-17`). *Managed Bot Hosting* ditunda ke fase lanjutan.
 
-### Task 6.1 — Integrasi Pterodactyl Application API (`create` / `suspend` / `delete`)
+### Task 6.1 — Self-Hosted Bot Gateway, Token Lifecycle & Panduan Setup Server Bot
 
-- **Goal:** Menyediakan modul backend untuk membuat, men-suspend, dan menghapus server bot di panel Pterodactyl secara idempoten (`external_id = bot_id`) bagi bot yang sudah berstatus `APPROVED` (`INV-15`) dan memiliki langganan add-on aktif (terhubung dengan entitlements Fase 7).
-- **Files:** `backend/migrations/0009_managed_bots.sql`, `backend/src/bots/pterodactyl.rs`, `backend/tests/pterodactyl_test.rs`.
-- **Dependencies:** `Phase Gate 5` (dan entitlements dari `Task 7.1`–`7.2` sebelum diaktifkan ke publik).
+- **Goal:** Memastikan bot eksternal yang di-host mandiri oleh admin/developer komunitas dapat terhubung ke REST API & WebSocket (`/ws`) menggunakan `Authorization: Bot <token>` setelah berstatus `APPROVED` (`INV-15`), dengan *privilege bitmask* yang terisolasi dan dokumentasi setup/contoh bot minimal.
+- **Files:** `backend/src/auth/bots.rs`, `backend/src/chat/ws.rs`, `backend/tests/bot_gateway_test.rs`.
+- **Dependencies:** `Phase Gate 5` (`AuthPrincipal::Bot` dari `Task 1.4` & instalasi bot komunitas dari `Task 2.1`).
 - **Steps:**
-  1. **Schema:** Buat tabel `managed_bot_deployments` (`bot_id` PK/FK, `pterodactyl_server_id` BIGINT UNIQUE, `pterodactyl_identifier` VARCHAR, `plan_tier`, `status` [`PROVISIONING` | `ACTIVE` | `SUSPENDED` | `DELETED`], `created_at`, `updated_at`) tanpa menyimpan plaintext `CODEXTER_BOT_TOKEN`.
-  2. **Red:** Tulis integration test dengan mock HTTP server Pterodactyl: bot `PENDING`/`REJECTED` ditolak `403` (`INV-15`), `PTERODACTYL_APP_KEY` tidak pernah bocor di `Debug`/log, dan retry provisioning dengan `bot_id` sama bersifat idempoten.
-  3. **Green:** Implementasikan `PterodactylClient` (`reqwest`, `Authorization: Bearer <PTERODACTYL_APP_KEY>`) untuk `POST /api/application/servers`, `POST /api/application/servers/{id}/suspend`, `unsuspend`, dan `DELETE /api/application/servers/{id}`, plus injeksi env `CODEXTER_BOT_TOKEN` & `CODEXTER_BOT_ID` langsung ke container saat pembuatan.
+  1. **Red:** Tulis integration test: bot `PENDING`/`REJECTED` ditolak `403` saat connect `/ws` atau kirim pesan (`INV-15`), bot `APPROVED` dengan `bot_token` valid bisa connect `/ws` + menerima event channel komunitas tempatnya terpasang (`bot_communities`), dan rotasi/revoke `bot_tokens` langsung memutus sesi WS aktif.
+  2. **Green:** Lengkapi dukungan `AuthPrincipal::Bot` pada WebSocket gateway (`/ws`) serta event dispatch channel, ditambah *rate limit* per-bot agar server bot mandiri tetap aman dari loop tidak sengaja.
+  3. **Docs:** Sediakan panduan singkat setup server bot mandiri (registrasi bot → approval `dev` → generate `CODEXTER_BOT_TOKEN` → pasang ke komunitas → contoh worker WS/REST).
 - **DoD:**
-  - [ ] Node Wings berada di VPS terpisah dengan isolasi network (blokir loopback/IP privat/metadata `169.254.169.254`) serta limit CPU/RAM/Disk/PID aktif, dan seluruh test `pterodactyl_test` lulus.
+  - [ ] Bot self-hosted dapat menerima dan merespons pesan di channel komunitas terotorisasi via `CODEXTER_BOT_TOKEN` dengan `bot_gateway_test` lulus.
 
 ---
 
@@ -471,8 +471,8 @@ codexinternational/
 - [x] **30-Day Audit Logs (`GET /api/v1/dev/audit-logs`, `GET /api/v1/communities/{id}/audit-logs`):**
   - Semua log otomatis expire setelah 30 hari (`expires_at = NOW() + INTERVAL '30 days'`, diperpanjang menjadi 90 hari untuk komunitas `Super Server` pada `Task 7.4`).
   - Member server bisa melihat log server mereka sendiri; sesama `dev` bisa melihat seluruh shared logs.
-- [ ] **Admin Panel (On-Duty Only) & Broadcast Log:**
-  - Buat Admin Panel di frontend yang hanya aktif/terbuka saat `dev` sedang dalam status **On Duty** (sekaligus menjadi tempat eksekusi *Release* Escrow `Task 8.2` dan Unban Perangkat `Task 7.5`).
+- [x] **Admin Panel (On-Duty Only) & Dev Governance UI (`frontend/src/components/views/DevPanelView.tsx`, `DevAiPanel.tsx`, `DevGovernanceModal.tsx`):**
+  - Panel admin/dev sudah tersedia di frontend; integrasi aksi *Release* Escrow dan Unban Perangkat menyusul saat modul Billing/Escrow dibangun.
   - Saat satu `dev` mengaktifkan **On Duty**, sistem memicu **log broadcast** real-time (beserta `reason`) ke semua akun ber-role `dev` dan ke server (`community_id`) yang sedang dikunjungi/di-intercept.
 
 ---
@@ -499,6 +499,9 @@ codexinternational/
 - [x] **Social Posts & Public Read-Only Threads (`0008_social_posts.sql`, `backend/src/social/`, `frontend/src/pages/PublicThreadsPage.tsx`):** Timeline sosial dengan nested replies, like/repost/bookmark, serta akses publik read-only di `/threads` (`OptionalAuthUser`).
 - [x] **Friends & Stickers (`0009_friends.sql`, `0010_nested_replies_stickers.sql`):** Modul pertemanan (`backend/src/friends/mod.rs`) dan stiker/GIF dengan deduplikasi SHA-256 (`backend/src/stickers/mod.rs`).
 - [x] **Catatan Penomoran Migrasi:** `0008`–`0011` telah terpakai oleh `social_posts`, `friends`, `nested_replies_stickers`, dan `dev_panel_verified_reports`; `0012_archive.sql` (Task 2.7) dan `0013_ai_native.sql` (Fase 7) sudah aktif; migrasi lanjutan dimulai dari `0014+`.
+- [x] **Cloudflare Turnstile Anti-Bot (`backend/src/auth/turnstile.rs`, `frontend/src/components/TurnstileWidget.tsx`):** Verifikasi token Turnstile pada alur auth.
+- [x] **Server Menu, Categories & Community Events (`0003_server_menu.sql`, `backend/src/communities/server_menu.rs`, `frontend/src/components/modals/ServerOptionsDialog.tsx`):** Manajemen kategori channel, event komunitas, pengaturan member, nickname, serta leave/delete community.
+- [x] **Frontend Bot Management, Call Modal, Directories & Infra Deploy:** UI manajemen bot (`BotsView.tsx`, `BotTokenRevealModal.tsx`), `CallModal.tsx`, direktori (`ChannelDirectory.tsx`, `PeopleDirectory.tsx`), `DiscoverView.tsx`, `PinnedView.tsx`, `NotificationsView.tsx`, `Landing.tsx`, script `codexter-k6.js`, serta konfigurasi deploy (`deploy/`, `landing-page/`, `Dockerfile`, `vercel.json`, `wrangler.toml`).
 
 ---
 
@@ -517,6 +520,7 @@ codexinternational/
   - Agregasi Proof-of-Work (`GET /api/v1/moat/builders/{username}`) dan badge SVG (`GET /api/v1/moat/builders/{username}/badge.svg`).
 - [x] **Task 8.3 — Runnable Code Snippets & Diff-First Review (`backend/src/moat/snippets.rs`):**
   - Penyimpanan snippet & unified diff (`POST/GET /api/v1/moat/snippets`) serta penjelasan AI (`POST /api/v1/moat/snippets/{id}/ai-explain`).
+  - [ ] **Client-side Wasm Runner & WS Broadcast:** Eksekusi snippet langsung di browser Web Worker (bahasa ditambah bertahap: JS/TS → SQL → Python/Pyodide) dan broadcast hasil via `/ws` (`code_sha256`, hasil per `(snippet_id, runner_id)`, batas 10 KB / 200 baris). *(Planning fase lanjutan: integrasi Sandbox VM Fly.io Sprites untuk full-repo dengan kuota di `Super Server` dan opsi beli satuan).*
 - [x] **Task 8.4 — Skill Radar & Smart Question Routing (`backend/src/moat/radar.rs`):**
   - Opt-in skill tags (`GET/PUT /api/v1/moat/skills/me`), auto-matching pertanyaan ke hingga 5 ahli (`POST/GET /api/v1/moat/radar/questions`), dan mark solved (`POST /api/v1/moat/radar/questions/{id}/solve`).
   - Test route guards & domain helper lulus di `backend/tests/moat_test.rs`.
