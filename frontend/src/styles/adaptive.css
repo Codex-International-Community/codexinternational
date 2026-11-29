@@ -2522,6 +2522,33 @@ dialog.bot-reveal-modal {
   }
 }
 
+/* Animate only the active page panel. Never transform the whole workspace:
+   this avoids stale composited layers when mobile navigation is tapped rapidly. */
+.app-shell.page-transition-slide-forward .chat-panel {
+  animation: nav-panel-forward .22s ease-out both;
+}
+
+.app-shell.page-transition-slide-backward .chat-panel {
+  animation: nav-panel-backward .22s ease-out both;
+}
+
+@keyframes nav-panel-forward {
+  from { opacity: .82; transform: translateX(12px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+
+@keyframes nav-panel-backward {
+  from { opacity: .82; transform: translateX(-12px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app-shell.page-transition-slide-forward .chat-panel,
+  .app-shell.page-transition-slide-backward .chat-panel {
+    animation: none !important;
+  }
+}
+
 /* -- X1 drawer containment hotfix: closed by default on phone -- */
 @media (max-width: 767px) {
   .app-shell:not(.view-discover) > .server-rail {
@@ -3301,6 +3328,11 @@ button:hover > .gf-icon { opacity: 1; }
   z-index: 110 !important;
   inset: 0 !important;
   pointer-events: none !important;
+}
+.app-shell.page-transition-slide-forward > .workspace,
+.app-shell.page-transition-slide-backward > .workspace {
+  will-change: transform, opacity;
+  backface-visibility: hidden;
 }
 .app-shell .topbar {
   position: relative;
