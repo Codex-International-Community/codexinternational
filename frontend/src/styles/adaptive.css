@@ -6545,3 +6545,31 @@ button.text-tag:hover {
   user-select: text;
   -webkit-touch-callout: default;
 }
+
+
+/* Suppress the visible blue selection/tap highlight on non-editable UI text. */
+:root *:not(input):not(textarea):not([contenteditable="true"]):not([contenteditable=""]):not([role="textbox"]) {
+  -webkit-user-select: none !important;
+  user-select: none !important;
+  -webkit-tap-highlight-color: transparent;
+}
+
+:root *::selection {
+  background: transparent;
+  color: inherit;
+}
+
+:root *::-moz-selection {
+  background: transparent;
+  color: inherit;
+}
+
+:root input,
+:root textarea,
+:root [contenteditable="true"],
+:root [contenteditable=""],
+:root [role="textbox"] {
+  -webkit-user-select: text !important;
+  user-select: text !important;
+  -webkit-tap-highlight-color: auto;
+}
