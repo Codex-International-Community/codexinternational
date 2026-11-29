@@ -30,7 +30,8 @@ pub async fn upgrade(
     State(state): State<Arc<AppState>>,
     ws: WebSocketUpgrade,
 ) -> axum::response::Response {
-    ws.on_upgrade(move |socket| run_socket(socket, state))
+    ws.max_message_size(64 * 1024)
+        .on_upgrade(move |socket| run_socket(socket, state))
 }
 
 async fn run_socket(mut socket: WebSocket, state: Arc<AppState>) {
@@ -58,7 +59,7 @@ async fn run_socket(mut socket: WebSocket, state: Arc<AppState>) {
         let _ = socket.send(Message::Close(None)).await;
         return;
     }
-    let valid=sqlx::query_scalar::<_,bool>("SELECT EXISTS(SELECT 1 FROM user_devices WHERE id=$1 AND user_id=$2 AND revoked_at IS NULL AND expires_at>NOW()) AND EXISTS(SELECT 1 FROM users WHERE id=$2 AND (suspended_until IS NULL OR suspended_until<=NOW()))")
+    let valid=sqlx::query_scalar::<_,bool>("SELECT EXISTS(SELECT 1 FROM user_devices WHERE id=$1 AND user_id=$2 AND revoked_at IS NULL AND expires_at>NOW()) AND EXISTS(SELECT 1 FROM users WHERE id=$2 AND banned_at IS NULL AND (suspended_until IS NULL OR suspended_until<=NOW()))")
   .bind(claims.sid).bind(claims.sub).fetch_one(&state.pg).await.unwrap_or(false);
     if !valid {
         let _ = socket.send(Message::Close(None)).await;
@@ -133,7 +134,7 @@ async fn run_socket(mut socket: WebSocket, state: Arc<AppState>) {
           }
          },
          _=beat.tick()=>{
-          let still_valid=sqlx::query_scalar::<_,bool>("SELECT EXISTS(SELECT 1 FROM user_devices WHERE id=$1 AND user_id=$2 AND revoked_at IS NULL AND expires_at>NOW()) AND EXISTS(SELECT 1 FROM users WHERE id=$2 AND (suspended_until IS NULL OR suspended_until<=NOW()))")
+          let still_valid=sqlx::query_scalar::<_,bool>("SELECT EXISTS(SELECT 1 FROM user_devices WHERE id=$1 AND user_id=$2 AND revoked_at IS NULL AND expires_at>NOW()) AND EXISTS(SELECT 1 FROM users WHERE id=$2 AND banned_at IS NULL AND (suspended_until IS NULL OR suspended_until<=NOW()))")
            .bind(claims.sid).bind(claims.sub).fetch_one(&state.pg).await.unwrap_or(false);
           if !still_valid {
            let _=socket.send(Message::Close(None)).await;

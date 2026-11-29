@@ -292,15 +292,9 @@ pub async fn validate_user_session(
 
             Ok(())
         }
-        Ok(None) => {
-            if state.valkey_initialized {
-                Err(AppError::Unauthorized(
-                    "invalid user or session".to_string(),
-                ))
-            } else {
-                Ok(())
-            }
-        }
+        Ok(None) => Err(AppError::Unauthorized(
+            "invalid user or session".to_string(),
+        )),
         Err(err) => {
             if !state.valkey_initialized {
                 Ok(())

@@ -27,10 +27,10 @@ if ! docker exec "${CONTAINER_NAME}" psql -U "${PG_USER}" -d "${PG_DB}" -tAc "SE
 fi
 
 USER_EXISTS=$(docker exec -i "${CONTAINER_NAME}" psql -U "${PG_USER}" -d "${PG_DB}" -tAc \
-  "SELECT 1 FROM users WHERE LOWER(email) = LOWER('${TARGET_EMAIL//\'/\'\'}') LIMIT 1;")
+  "SELECT 1 FROM users WHERE LOWER(email) = LOWER('${TARGET_EMAIL//\'/\'\'}') AND email_verified_at IS NOT NULL LIMIT 1;")
 
 if [[ "${USER_EXISTS}" != "1" ]]; then
-  echo "[seed-dev] User '${TARGET_EMAIL}' is not registered yet. Register first, then re-run this script."
+  echo "[seed-dev] Verified user '${TARGET_EMAIL}' not found. Register and verify email first, then re-run this script."
   exit 0
 fi
 
@@ -46,6 +46,7 @@ BEGIN
     INTO target_user_id, target_created_at
     FROM users
     WHERE LOWER(email) = LOWER('${TARGET_EMAIL//\'/\'\'}')
+      AND email_verified_at IS NOT NULL
     LIMIT 1;
 
     IF target_user_id IS NOT NULL THEN

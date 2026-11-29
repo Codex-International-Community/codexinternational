@@ -262,6 +262,26 @@ pub fn extract_keywords(text: &str) -> Vec<String> {
     set.into_iter().collect()
 }
 
+/// Removes deleted/archived chat messages or social posts from the AI search index.
+pub fn spawn_delete_indexed_content(
+    pg: sqlx::PgPool,
+    source_type: &'static str,
+    source_ids: Vec<Uuid>,
+) {
+    if source_ids.is_empty() {
+        return;
+    }
+    tokio::spawn(async move {
+        let _ = sqlx::query(
+            "DELETE FROM ai_message_embeddings WHERE source_type = $1 AND source_id = ANY($2)",
+        )
+        .bind(source_type)
+        .bind(&source_ids)
+        .execute(&pg)
+        .await;
+    });
+}
+
 /// Non-blocking background indexer for chat messages & social posts.
 pub fn spawn_index_content(
     pg: sqlx::PgPool,
@@ -330,8 +350,17 @@ pub async fn semantic_search(
                 e.content_preview, e.keywords, e.created_at
          FROM ai_message_embeddings e
          LEFT JOIN channel_members cm ON cm.channel_id = e.channel_id AND cm.user_id = $2
+         LEFT JOIN channels ch ON ch.id = e.channel_id
+         LEFT JOIN community_members cmem ON cmem.community_id = ch.community_id AND cmem.user_id = $2
+         LEFT JOIN community_roles cr ON cr.id = cmem.role_id
          WHERE ($1::uuid IS NULL OR e.channel_id = $1)
-           AND (e.source_type = 'post' OR cm.user_id IS NOT NULL)
+           AND (
+               e.source_type = 'post'
+               OR (
+                   cm.user_id IS NOT NULL
+                   AND (ch.community_id IS NULL OR (COALESCE(cr.permissions, 0) & $5) <> 0)
+               )
+           )
            AND (
                e.keywords && $3::text[]
                OR LOWER(e.content_preview) LIKE $4
@@ -343,6 +372,7 @@ pub async fn semantic_search(
     .bind(auth.user_id)
     .bind(&q_terms)
     .bind(&like_pattern)
+    .bind(PERM_VIEW_CHANNEL)
     .fetch_all(&state.pg)
     .await?;
 

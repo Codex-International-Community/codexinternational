@@ -269,7 +269,11 @@ pub async fn rate_limit_middleware(
         Ok(Err(err @ AppError::TooManyRequests { .. })) => return Err(err),
         Ok(Err(err)) => {
             tracing::warn!(error = %err, scope = policy.scope, "rate limiter valkey unavailable");
-            if path.starts_with("/api/v1/auth/") || path.starts_with("/api/v1/media") {
+            if path.starts_with("/api/v1/auth/")
+                || path.starts_with("/api/v1/media")
+                || path.starts_with("/api/v1/dev/")
+                || path.starts_with("/api/v1/ai/")
+            {
                 return Err(AppError::ServiceUnavailable {
                     retry_after_secs: 5,
                     message: "rate limiter unavailable".to_string(),
@@ -278,7 +282,11 @@ pub async fn rate_limit_middleware(
         }
         Err(_) => {
             tracing::warn!(scope = policy.scope, "rate limiter valkey check timed out");
-            if path.starts_with("/api/v1/auth/") || path.starts_with("/api/v1/media") {
+            if path.starts_with("/api/v1/auth/")
+                || path.starts_with("/api/v1/media")
+                || path.starts_with("/api/v1/dev/")
+                || path.starts_with("/api/v1/ai/")
+            {
                 return Err(AppError::ServiceUnavailable {
                     retry_after_secs: 5,
                     message: "rate limiter unavailable".to_string(),

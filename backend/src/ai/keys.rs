@@ -24,6 +24,59 @@ use crate::{
 };
 
 static KEY_RR_COUNTER: AtomicUsize = AtomicUsize::new(0);
+const AI_KEY_ENC_PREFIX: &str = "enc:v1:";
+
+fn derive_ai_cipher_key(cfg: &crate::config::AppConfig) -> [u8; 32] {
+    use sha2::{Digest, Sha256};
+    let mut hasher = Sha256::new();
+    hasher.update(b"codexter-ai-key-v1:");
+    hasher.update(cfg.jwt_secret.expose().as_bytes());
+    hasher.finalize().into()
+}
+
+fn encrypt_ai_key(cfg: &crate::config::AppConfig, plain: &str) -> Result<String, AppError> {
+    use aes_gcm::{Aes256Gcm, KeyInit, Nonce, aead::Aead};
+    use rand::RngCore;
+    let key = derive_ai_cipher_key(cfg);
+    let cipher = Aes256Gcm::new_from_slice(&key)
+        .map_err(|e| AppError::Internal(anyhow::anyhow!("ai key cipher init: {e}")))?;
+    let mut nonce_bytes = [0u8; 12];
+    rand::thread_rng().fill_bytes(&mut nonce_bytes);
+    let ct = cipher
+        .encrypt(&Nonce::from(nonce_bytes), plain.as_bytes())
+        .map_err(|e| AppError::Internal(anyhow::anyhow!("ai key encrypt: {e}")))?;
+    Ok(format!(
+        "{AI_KEY_ENC_PREFIX}{}:{}",
+        hex::encode(nonce_bytes),
+        hex::encode(ct)
+    ))
+}
+
+fn decrypt_ai_key(cfg: &crate::config::AppConfig, stored: &str) -> Result<String, AppError> {
+    use aes_gcm::{Aes256Gcm, KeyInit, Nonce, aead::Aead};
+    let Some(rest) = stored.strip_prefix(AI_KEY_ENC_PREFIX) else {
+        // Legacy plaintext row compatibility
+        return Ok(stored.to_string());
+    };
+    let Some((nonce_hex, ct_hex)) = rest.split_once(':') else {
+        return Err(AppError::Internal(anyhow::anyhow!("malformed encrypted AI key")));
+    };
+    let nonce_bytes = hex::decode(nonce_hex)
+        .map_err(|e| AppError::Internal(anyhow::anyhow!("invalid AI key nonce: {e}")))?;
+    let ct_bytes = hex::decode(ct_hex)
+        .map_err(|e| AppError::Internal(anyhow::anyhow!("invalid AI key ciphertext: {e}")))?;
+    let nonce: [u8; 12] = nonce_bytes
+        .try_into()
+        .map_err(|_| AppError::Internal(anyhow::anyhow!("invalid AI key nonce length")))?;
+    let key = derive_ai_cipher_key(cfg);
+    let cipher = Aes256Gcm::new_from_slice(&key)
+        .map_err(|e| AppError::Internal(anyhow::anyhow!("ai key cipher init: {e}")))?;
+    let pt = cipher
+        .decrypt(&Nonce::from(nonce), ct_bytes.as_slice())
+        .map_err(|e| AppError::Internal(anyhow::anyhow!("ai key decrypt: {e}")))?;
+    String::from_utf8(pt)
+        .map_err(|e| AppError::Internal(anyhow::anyhow!("ai key utf8: {e}")))
+}
 
 #[derive(Debug, Serialize, FromRow)]
 pub struct DevAiKeySummary {
@@ -166,6 +219,7 @@ pub async fn create_ai_key(
     let weight = req.weight.clamp(1, 100);
     let max_conc = req.max_concurrency.clamp(1, 2500);
 
+    let encrypted_key = encrypt_ai_key(&state.config, api_key)?;
     let row = sqlx::query_as::<_, DevAiKeySummary>(
         "INSERT INTO ai_api_keys
             (id, label, provider, model, base_url, api_key_encrypted, key_preview, weight, max_concurrency, created_by)
@@ -179,7 +233,7 @@ pub async fn create_ai_key(
     .bind(req.provider.trim())
     .bind(req.model.trim())
     .bind(&base_url)
-    .bind(api_key)
+    .bind(&encrypted_key)
     .bind(&preview)
     .bind(weight)
     .bind(max_conc)
@@ -353,9 +407,10 @@ pub async fn call_deepseek_chat(
         }
 
         let endpoint = format!("{}/chat/completions", key.base_url.trim_end_matches('/'));
+        let plain_key = decrypt_ai_key(&state.config, &key.api_key_encrypted)?;
         let resp = HTTP_CLIENT
             .post(&endpoint)
-            .bearer_auth(&key.api_key_encrypted)
+            .bearer_auth(&plain_key)
             .json(&body)
             .send()
             .await;

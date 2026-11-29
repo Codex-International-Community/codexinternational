@@ -440,18 +440,15 @@ pub async fn upload(
     let (kind, extension) = allowed_media_type(&mime_type)
         .ok_or_else(|| AppError::BadRequest("file type is not supported. Use AVIF, JPG, PNG, GIF, WEBP, MP4, WEBM, MOV, PDF, TXT, CSV, ZIP, DOC/DOCX, XLS/XLSX or PPT/PPTX".to_string()))?;
 
-    let client_checked = headers
-        .get("x-media-checked")
-        .and_then(|v| v.to_str().ok())
-        .is_some_and(|v| v == "1");
-    if kind == "file" && !client_checked {
-        silent_suspend_user(&state, auth.user_id).await;
-        return Err(AppError::BadRequest("upload failed".to_string()));
-    }
     if !magic_signature_matches(&mime_type, &body) {
         return Err(AppError::BadRequest(
             "file contents do not match the selected file type".to_string(),
         ));
+    }
+    if kind == "image" {
+        validate_image_dimensions(&body)?;
+    } else if kind == "file" {
+        validate_zip_bomb_if_archive(&mime_type, &body)?;
     }
 
     let size_bytes = i64::try_from(body.len()).map_err(|error| AppError::Internal(error.into()))?;
@@ -521,6 +518,99 @@ pub struct CompressedImage {
     pub height: u32,
     pub mime_type: &'static str,
     pub extension: &'static str,
+}
+
+fn validate_image_dimensions(input: &[u8]) -> Result<(), AppError> {
+    let mut reader = ImageReader::new(Cursor::new(input))
+        .with_guessed_format()
+        .map_err(|_| AppError::BadRequest("unable to determine image format".to_string()))?;
+    let mut limits = Limits::default();
+    limits.max_image_width = Some(MAX_IMAGE_DIM);
+    limits.max_image_height = Some(MAX_IMAGE_DIM);
+    limits.max_alloc = Some(MAX_IMAGE_ALLOC_BYTES);
+    reader.limits(limits);
+    reader
+        .into_dimensions()
+        .map_err(|_| AppError::BadRequest("image dimensions exceed allowed limits".to_string()))?;
+    Ok(())
+}
+
+fn validate_zip_bomb_if_archive(mime_type: &str, data: &[u8]) -> Result<(), AppError> {
+    let is_office = matches!(
+        mime_type,
+        "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+            | "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+            | "application/vnd.openxmlformats-officedocument.presentationml.presentation"
+    );
+    if mime_type != "application/zip" && !is_office {
+        return Ok(());
+    }
+    inspect_zip_recursive(data, is_office, 0)
+}
+
+fn inspect_zip_recursive(data: &[u8], is_office: bool, depth: usize) -> Result<(), AppError> {
+    use std::io::Read;
+    const MAX_TOTAL: u64 = 250 * 1024 * 1024;
+    const MAX_ENTRIES: usize = 1_000;
+    const SMALL_BYPASS: u64 = 10 * 1024 * 1024;
+
+    if depth > 1 {
+        return Err(AppError::BadRequest("nested archives exceed depth limit".to_string()));
+    }
+    let mut archive = zip::ZipArchive::new(Cursor::new(data))
+        .map_err(|_| AppError::BadRequest("invalid or corrupted zip archive".to_string()))?;
+    if archive.len() > MAX_ENTRIES {
+        return Err(AppError::BadRequest("archive contains too many entries".to_string()));
+    }
+    let mut total_actual: u64 = 0;
+    let compressed_total = (data.len() as u64).max(1);
+    let max_ratio = if is_office { 100.0 } else { 25.0 };
+    let mut buf = [0u8; 8192];
+
+    for idx in 0..archive.len() {
+        let mut entry = archive
+            .by_index(idx)
+            .map_err(|_| AppError::BadRequest("invalid or corrupted archive entry".to_string()))?;
+        if entry.is_dir() {
+            continue;
+        }
+        let name = entry
+            .name()
+            .map_err(|_| AppError::BadRequest("invalid archive entry name".to_string()))?
+            .to_ascii_lowercase();
+        let is_nested = name.ends_with(".zip")
+            || name.ends_with(".gz")
+            || name.ends_with(".tar")
+            || name.ends_with(".7z")
+            || name.ends_with(".rar");
+        let mut limited = (&mut entry).take(MAX_TOTAL.saturating_sub(total_actual) + 1);
+        let mut nested_bytes = Vec::new();
+        loop {
+            let n = limited
+                .read(&mut buf)
+                .map_err(|_| AppError::BadRequest("archive entry failed decompression check".to_string()))?;
+            if n == 0 {
+                break;
+            }
+            total_actual = total_actual.saturating_add(n as u64);
+            if total_actual > MAX_TOTAL {
+                return Err(AppError::BadRequest("archive decompressed size exceeds 250 MB limit".to_string()));
+            }
+            if is_nested {
+                nested_bytes.extend_from_slice(&buf[..n]);
+            }
+        }
+        if is_nested {
+            if !name.ends_with(".zip") || depth + 1 > 1 {
+                return Err(AppError::BadRequest("nested archive is not allowed".to_string()));
+            }
+            inspect_zip_recursive(&nested_bytes, false, depth + 1)?;
+        }
+    }
+    if total_actual >= SMALL_BYPASS && (total_actual as f64 / compressed_total as f64) > max_ratio {
+        return Err(AppError::BadRequest("archive compression ratio exceeds limit".to_string()));
+    }
+    Ok(())
 }
 
 /// Decodes an image with strict allocation/dimension limits, downscales proportionally
@@ -630,14 +720,19 @@ async fn prepare_direct_upload(
         .map(str::to_owned);
 
     let prepared = match spec.transform {
-        MediaTransform::None => PreparedUpload {
-            payload: body,
-            kind,
-            mime_type,
-            extension,
-            width: None,
-            height: None,
-        },
+        MediaTransform::None => {
+            if kind == "image" {
+                validate_image_dimensions(&body)?;
+            }
+            PreparedUpload {
+                payload: body,
+                kind,
+                mime_type,
+                extension,
+                width: None,
+                height: None,
+            }
+        }
         // Keep animated GIFs byte-for-byte; converting them through the static
         // WebP compressor would discard their animation frames.
         MediaTransform::CompressWebp(_) if mime_type == "image/gif" => PreparedUpload {
@@ -986,11 +1081,6 @@ pub async fn presign(
             "file type is not supported. Use AVIF, JPG, PNG, GIF, WEBP, MP4, WEBM, MOV, PDF, TXT, CSV, ZIP, DOC/DOCX, XLS/XLSX or PPT/PPTX".to_string(),
         )
     })?;
-
-    if kind == "file" && !req.client_checked {
-        silent_suspend_user(&state, auth.user_id).await;
-        return Err(AppError::BadRequest("upload failed".to_string()));
-    }
 
     let requested_tier = QualityTier::parse(req.quality_tier.as_deref())?;
     if requested_tier == QualityTier::Pro {

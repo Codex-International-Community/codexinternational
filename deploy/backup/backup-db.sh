@@ -38,16 +38,29 @@ fi
 
 mv "${TMP_FILE}" "${BACKUP_FILE}"
 chmod 600 "${BACKUP_FILE}"
-echo "[backup-db] Uploading ${R2_KEY} to Cloudflare R2..."
+# Prefer a dedicated private bucket for DB dumps; never use a public media bucket.
+TARGET_BUCKET="${R2_BACKUP_BUCKET:-${R2_BUCKET}}"
+echo "[backup-db] Uploading ${R2_KEY} to Cloudflare R2 bucket ${TARGET_BUCKET}..."
 
-python3 - "${BACKUP_FILE}" "${R2_BUCKET}" "${R2_ACCOUNT_ID}" "${R2_ACCESS_KEY_ID}" "${R2_SECRET_ACCESS_KEY}" "${R2_KEY}" <<'PY'
+BACKUP_FILE="${BACKUP_FILE}" \
+TARGET_BUCKET="${TARGET_BUCKET}" \
+R2_ACCOUNT_ID="${R2_ACCOUNT_ID}" \
+R2_ACCESS_KEY_ID="${R2_ACCESS_KEY_ID}" \
+R2_SECRET_ACCESS_KEY="${R2_SECRET_ACCESS_KEY}" \
+R2_KEY="${R2_KEY}" \
+python3 - <<'PY'
 import datetime
 import hashlib
 import hmac
-import sys
+import os
 import urllib.request
 
-file_path, bucket, account_id, access_key, secret_key, key = sys.argv[1:7]
+file_path = os.environ["BACKUP_FILE"]
+bucket = os.environ["TARGET_BUCKET"]
+account_id = os.environ["R2_ACCOUNT_ID"]
+access_key = os.environ["R2_ACCESS_KEY_ID"]
+secret_key = os.environ["R2_SECRET_ACCESS_KEY"]
+key = os.environ["R2_KEY"]
 with open(file_path, "rb") as f:
     payload = f.read()
 

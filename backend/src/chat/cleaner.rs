@@ -182,6 +182,7 @@ pub async fn archive_old_messages(
             .execute(&mut *tx)
             .await?;
         tx.commit().await?;
+        crate::ai::features::spawn_delete_indexed_content(state.pg.clone(), "message", ids);
 
         total_archived += rows.len();
     }
