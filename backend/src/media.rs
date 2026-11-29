@@ -571,12 +571,16 @@ fn inspect_zip_recursive(data: &[u8], is_office: bool, depth: usize) -> Result<(
     const SMALL_BYPASS: u64 = 10 * 1024 * 1024;
 
     if depth > 1 {
-        return Err(AppError::BadRequest("nested archives exceed depth limit".to_string()));
+        return Err(AppError::BadRequest(
+            "nested archives exceed depth limit".to_string(),
+        ));
     }
     let mut archive = zip::ZipArchive::new(Cursor::new(data))
         .map_err(|_| AppError::BadRequest("invalid or corrupted zip archive".to_string()))?;
     if archive.len() > MAX_ENTRIES {
-        return Err(AppError::BadRequest("archive contains too many entries".to_string()));
+        return Err(AppError::BadRequest(
+            "archive contains too many entries".to_string(),
+        ));
     }
     let mut total_actual: u64 = 0;
     let compressed_total = (data.len() as u64).max(1);
@@ -602,15 +606,17 @@ fn inspect_zip_recursive(data: &[u8], is_office: bool, depth: usize) -> Result<(
         let mut limited = (&mut entry).take(MAX_TOTAL.saturating_sub(total_actual) + 1);
         let mut nested_bytes = Vec::new();
         loop {
-            let n = limited
-                .read(&mut buf)
-                .map_err(|_| AppError::BadRequest("archive entry failed decompression check".to_string()))?;
+            let n = limited.read(&mut buf).map_err(|_| {
+                AppError::BadRequest("archive entry failed decompression check".to_string())
+            })?;
             if n == 0 {
                 break;
             }
             total_actual = total_actual.saturating_add(n as u64);
             if total_actual > MAX_TOTAL {
-                return Err(AppError::BadRequest("archive decompressed size exceeds 250 MB limit".to_string()));
+                return Err(AppError::BadRequest(
+                    "archive decompressed size exceeds 250 MB limit".to_string(),
+                ));
             }
             if is_nested {
                 if nested_bytes.len().saturating_add(n) > SMALL_BYPASS as usize {
@@ -623,13 +629,17 @@ fn inspect_zip_recursive(data: &[u8], is_office: bool, depth: usize) -> Result<(
         }
         if is_nested {
             if !name.ends_with(".zip") || depth + 1 > 1 {
-                return Err(AppError::BadRequest("nested archive is not allowed".to_string()));
+                return Err(AppError::BadRequest(
+                    "nested archive is not allowed".to_string(),
+                ));
             }
             inspect_zip_recursive(&nested_bytes, false, depth + 1)?;
         }
     }
     if total_actual >= SMALL_BYPASS && (total_actual as f64 / compressed_total as f64) > max_ratio {
-        return Err(AppError::BadRequest("archive compression ratio exceeds limit".to_string()));
+        return Err(AppError::BadRequest(
+            "archive compression ratio exceeds limit".to_string(),
+        ));
     }
     Ok(())
 }
@@ -1171,13 +1181,13 @@ pub async fn presign(
     }))
 }
 
-static LAMBDA_CLIENT: tokio::sync::OnceCell<aws_sdk_lambda::Client> = tokio::sync::OnceCell::const_new();
+static LAMBDA_CLIENT: tokio::sync::OnceCell<aws_sdk_lambda::Client> =
+    tokio::sync::OnceCell::const_new();
 
 async fn get_lambda_client() -> &'static aws_sdk_lambda::Client {
     LAMBDA_CLIENT
         .get_or_init(|| async {
-            let sdk_cfg =
-                aws_config::load_defaults(aws_config::BehaviorVersion::latest()).await;
+            let sdk_cfg = aws_config::load_defaults(aws_config::BehaviorVersion::latest()).await;
             aws_sdk_lambda::Client::new(&sdk_cfg)
         })
         .await
@@ -1297,12 +1307,16 @@ pub async fn complete(
     }
 
     let get_url = presigned_r2_url(&state.config, "GET", &r2_key, 60)?;
-    let needs_full_inspect = kind == "image" || (kind == "file" && is_zip_or_office_mime(&mime_type));
+    let needs_full_inspect =
+        kind == "image" || (kind == "file" && is_zip_or_office_mime(&mime_type));
     let mut get_req = HTTP_CLIENT.get(get_url);
     if !needs_full_inspect {
         get_req = get_req.header(reqwest::header::RANGE, "bytes=0-63");
     }
-    let get_res = get_req.send().await.map_err(|e| AppError::Internal(e.into()))?;
+    let get_res = get_req
+        .send()
+        .await
+        .map_err(|e| AppError::Internal(e.into()))?;
     if !get_res.status().is_success() {
         return Err(AppError::ServiceUnavailable {
             retry_after_secs: 5,
@@ -1321,7 +1335,9 @@ pub async fn complete(
     } else if kind == "image" {
         validate_image_dimensions(&downloaded).err()
     } else if kind == "file" && is_zip_or_office_mime(&mime_type) {
-        validate_zip_bomb_if_archive(&mime_type, downloaded).await.err()
+        validate_zip_bomb_if_archive(&mime_type, downloaded)
+            .await
+            .err()
     } else {
         None
     };

@@ -355,7 +355,8 @@ impl AppConfig {
                     )));
                 }
             }
-            if !self.governance_root_key.is_empty() && self.governance_root_key.expose().len() < 32 {
+            if !self.governance_root_key.is_empty() && self.governance_root_key.expose().len() < 32
+            {
                 return Err(ConfigError::ProductionGuardrail(
                     "GOVERNANCE_ROOT_KEY must be at least 32 characters when configured in production"
                         .to_string(),

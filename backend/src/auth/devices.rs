@@ -28,12 +28,7 @@ use crate::{
 pub const REFRESH_COOKIE_NAME: &str = "codexter_rt";
 pub const REFRESH_COOKIE_HOST_NAME: &str = "__Host-codexter_rt";
 
-pub fn append_refresh_cookie(
-    headers: &mut HeaderMap,
-    token: &str,
-    ttl_days: u64,
-    is_prod: bool,
-) {
+pub fn append_refresh_cookie(headers: &mut HeaderMap, token: &str, ttl_days: u64, is_prod: bool) {
     let max_age = ttl_days.saturating_mul(86_400);
     let cookie = if is_prod {
         format!(
