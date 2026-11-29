@@ -185,7 +185,14 @@ async fn test_register_login_and_me_flow() {
         serde_json::from_slice(&reg_res.into_body().collect().await.unwrap().to_bytes()).unwrap();
     let user_id = Uuid::parse_str(reg_body["user"]["id"].as_str().unwrap()).unwrap();
 
-    // 2. Duplicate register -> 409 Conflict
+    // 2. Duplicate register -> 409 Conflict (re-seed OTP since step 1 consumed it)
+    fred::interfaces::HashesInterface::hset::<(), _, _>(
+        &state.valkey,
+        &otp_key,
+        vec![("otp_hash", otp_digest.as_str()), ("attempts", "0")],
+    )
+    .await
+    .unwrap();
     let dup_res = app
         .clone()
         .oneshot(
