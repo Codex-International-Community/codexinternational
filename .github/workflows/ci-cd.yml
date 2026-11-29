@@ -130,7 +130,7 @@ jobs:
             docker compose up -d --build
 
             cd "$APP_DIR/backend"
-            cargo build --release
+            cargo build --release -j 1
             sudo systemctl restart codexter-backend
 
             cd "$APP_DIR/frontend"
