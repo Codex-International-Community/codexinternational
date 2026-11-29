@@ -67,10 +67,17 @@ function parseStoredSession(raw: string | null): AuthSession | null {
   if (!raw) return null
   try {
     const parsed = JSON.parse(raw) as Partial<AuthSession>
-    if (!parsed.access_token || !parsed.refresh_token || !parsed.user?.id) {
+    if (!parsed.device_id || !parsed.user?.id) {
       return null
     }
-    return parsed as AuthSession
+    return {
+      access_token: detectClientPlatform() === 'android_apk' ? (parsed.access_token ?? '') : '',
+      refresh_token: detectClientPlatform() === 'android_apk' ? (parsed.refresh_token ?? '') : '',
+      token_type: parsed.token_type ?? 'Bearer',
+      expires_in: parsed.expires_in ?? 900,
+      device_id: parsed.device_id,
+      user: parsed.user as AuthUserProfile,
+    }
   } catch {
     return null
   }
@@ -87,13 +94,27 @@ function readStoredSession(): AuthSession | null {
     const legacyRaw = window.sessionStorage.getItem(SESSION_KEY)
     const legacyParsed = parseStoredSession(legacyRaw)
     if (legacyParsed && legacyRaw) {
-      window.localStorage.setItem(SESSION_KEY, legacyRaw)
+      window.localStorage.setItem(SESSION_KEY, JSON.stringify(sanitizeForStorage(legacyParsed)))
       window.sessionStorage.removeItem(SESSION_KEY)
       return legacyParsed
     }
     return null
   } catch {
     return null
+  }
+}
+
+function sanitizeForStorage(session: AuthSession): Partial<AuthSession> {
+  if (detectClientPlatform() === 'android_apk') {
+    return session
+  }
+  // Never persist bearer/refresh secrets in web localStorage (XSS exfiltration mitigation);
+  // refresh_token lives in HttpOnly cookie and access_token stays in memory.
+  return {
+    token_type: session.token_type,
+    expires_in: session.expires_in,
+    device_id: session.device_id,
+    user: session.user,
   }
 }
 
@@ -120,7 +141,7 @@ export function setSession(next: AuthSession | null): void {
   if (typeof window !== 'undefined') {
     try {
       if (next) {
-        window.localStorage.setItem(SESSION_KEY, JSON.stringify(next))
+        window.localStorage.setItem(SESSION_KEY, JSON.stringify(sanitizeForStorage(next)))
       } else {
         window.localStorage.removeItem(SESSION_KEY)
       }
@@ -192,34 +213,33 @@ function adoptSession(next: AuthSession): AuthSession {
   return next
 }
 
-async function performRefresh(expectedRefreshToken: string): Promise<AuthSession | null> {
-  const latest = readStoredSession() ?? memorySession
-  if (!latest?.refresh_token) return null
+async function performRefresh(expectedTokenOrSentinel: string): Promise<AuthSession | null> {
+  const isNative = detectClientPlatform() === 'android_apk'
+  const latest = memorySession ?? readStoredSession()
+  if (!latest?.device_id) return null
+  if (isNative && !latest.refresh_token) return null
 
-  // Another tab may have rotated the token before this tab acquired the lock.
-  // Reuse the latest session instead of submitting a stale refresh token.
-  if (latest.refresh_token !== expectedRefreshToken) {
+  if (isNative && latest.refresh_token !== expectedTokenOrSentinel) {
     return adoptSession(latest)
   }
 
   const res = await fetch(`${API_BASE}/api/v1/auth/refresh`, {
     method: 'POST',
+    credentials: 'include',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ refresh_token: expectedRefreshToken }),
+    body: JSON.stringify(isNative ? { refresh_token: expectedTokenOrSentinel } : {}),
   })
 
   if (!res.ok) {
-    const latestAfterFailure = readStoredSession() ?? memorySession
-    if (latestAfterFailure?.refresh_token && latestAfterFailure.refresh_token !== expectedRefreshToken) {
+    const latestAfterFailure = memorySession ?? readStoredSession()
+    if (isNative && latestAfterFailure?.refresh_token && latestAfterFailure.refresh_token !== expectedTokenOrSentinel) {
       return adoptSession(latestAfterFailure)
     }
 
     // Only an explicit invalid/expired refresh token ends the session.
     // Transient backend errors (5xx), rate limits and network failures must not log users out.
-    if (res.status === 401) {
-      if (latestAfterFailure?.refresh_token === expectedRefreshToken) {
-        setSession(null)
-      }
+    if (res.status === 401 || res.status === 400) {
+      setSession(null)
       return null
     }
 
@@ -227,11 +247,11 @@ async function performRefresh(expectedRefreshToken: string): Promise<AuthSession
   }
 
   const rotated = (await res.json()) as AuthSession
-  const latestAfterSuccess = readStoredSession() ?? memorySession
+  const latestAfterSuccess = memorySession ?? readStoredSession()
 
-  // Do not overwrite a newer session or resurrect a session logged out in another tab.
+  // Do not resurrect a session logged out in another tab.
   if (!latestAfterSuccess) return null
-  if (latestAfterSuccess.refresh_token !== expectedRefreshToken) {
+  if (isNative && latestAfterSuccess.refresh_token !== expectedTokenOrSentinel) {
     return adoptSession(latestAfterSuccess)
   }
 
@@ -239,9 +259,9 @@ async function performRefresh(expectedRefreshToken: string): Promise<AuthSession
   return rotated
 }
 
-async function executeRefresh(expectedRefreshToken: string): Promise<AuthSession | null> {
-  if (!expectedRefreshToken) return null
-  const runRefresh = () => performRefresh(expectedRefreshToken)
+async function executeRefresh(expectedTokenOrSentinel: string): Promise<AuthSession | null> {
+  if (!expectedTokenOrSentinel) return null
+  const runRefresh = () => performRefresh(expectedTokenOrSentinel)
   if (typeof navigator !== 'undefined' && navigator.locks?.request) {
     return navigator.locks.request('codexter_auth_refresh', runRefresh)
   }
@@ -249,7 +269,7 @@ async function executeRefresh(expectedRefreshToken: string): Promise<AuthSession
 }
 
 export function refreshSessionOnce(
-  expectedRefreshToken = memorySession?.refresh_token,
+  expectedRefreshToken = memorySession?.refresh_token || memorySession?.device_id,
 ): Promise<AuthSession | null> {
   if (!expectedRefreshToken) return Promise.resolve(null)
   if (!refreshPromise) {
@@ -275,7 +295,11 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
     retryOnUnauthorized = true,
   } = options
 
-  const requestSession = memorySession
+  let requestSession = memorySession
+  if (auth && requestSession && !requestSession.access_token && requestSession.device_id) {
+    requestSession = await refreshSessionOnce()
+  }
+
   const headers: Record<string, string> = {}
   if (body !== undefined) {
     headers['Content-Type'] = 'application/json'
@@ -288,6 +312,7 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
   try {
     res = await fetch(`${API_BASE}${path}`, {
       method,
+      credentials: 'include',
       headers,
       body: body !== undefined ? JSON.stringify(body) : undefined,
     })
@@ -299,8 +324,8 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
     )
   }
 
-  if (res.status === 401 && auth && retryOnUnauthorized && requestSession?.refresh_token) {
-    const refreshed = await refreshSessionOnce(requestSession.refresh_token)
+  if (res.status === 401 && auth && retryOnUnauthorized && (requestSession?.refresh_token || requestSession?.device_id)) {
+    const refreshed = await refreshSessionOnce(requestSession.refresh_token || requestSession.device_id)
     if (refreshed) {
       return apiRequest<T>(path, { ...options, retryOnUnauthorized: false })
     }
@@ -319,7 +344,10 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
 }
 
 export async function apiUpload<T>(path: string, file: Blob, fileName: string, extraHeaders: Record<string, string> = {}): Promise<T> {
-  const requestSession = memorySession
+  let requestSession = memorySession
+  if (requestSession && !requestSession.access_token && requestSession.device_id) {
+    requestSession = await refreshSessionOnce()
+  }
   const headers: Record<string, string> = {
     'Content-Type': file.type,
     'X-File-Name': fileName,
@@ -331,13 +359,13 @@ export async function apiUpload<T>(path: string, file: Blob, fileName: string, e
 
   let res: Response
   try {
-    res = await fetch(`${API_BASE}${path}`, { method: 'POST', headers, body: file })
+    res = await fetch(`${API_BASE}${path}`, { method: 'POST', credentials: 'include', headers, body: file })
   } catch {
     throw new ApiError(0, 'NETWORK_ERROR', 'Could not connect to the media upload endpoint.')
   }
 
-  if (res.status === 401 && requestSession?.refresh_token) {
-    const refreshed = await refreshSessionOnce(requestSession.refresh_token)
+  if (res.status === 401 && (requestSession?.refresh_token || requestSession?.device_id)) {
+    const refreshed = await refreshSessionOnce(requestSession.refresh_token || requestSession.device_id)
     if (refreshed) {
       return apiUpload<T>(path, file, fileName, extraHeaders)
     }

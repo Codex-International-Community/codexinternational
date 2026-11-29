@@ -59,6 +59,10 @@ pub async fn cors_middleware(
 fn apply_cors_headers(headers: &mut axum::http::HeaderMap, origin: &str) {
     if let Ok(origin_val) = HeaderValue::from_str(origin) {
         headers.insert(header::ACCESS_CONTROL_ALLOW_ORIGIN, origin_val);
+        headers.insert(
+            header::ACCESS_CONTROL_ALLOW_CREDENTIALS,
+            HeaderValue::from_static("true"),
+        );
         headers.insert(header::VARY, HeaderValue::from_static("Origin"));
         headers.insert(
             header::ACCESS_CONTROL_ALLOW_METHODS,

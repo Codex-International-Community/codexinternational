@@ -65,7 +65,7 @@ pub struct MeResponse {
 pub async fn register(
     State(state): State<Arc<AppState>>,
     Json(req): Json<RegisterRequest>,
-) -> Result<(StatusCode, Json<AuthResponse>), AppError> {
+) -> Result<(StatusCode, axum::http::HeaderMap, Json<AuthResponse>), AppError> {
     verify_turnstile(&state, req.turnstile_token.as_deref()).await?;
     let username = validate_username(&req.username)?;
     let display_name = validate_display_name(&req.display_name)?;
@@ -105,8 +105,17 @@ pub async fn register(
         state.config.jwt_access_ttl_secs,
     )?;
 
+    let mut headers = axum::http::HeaderMap::new();
+    crate::auth::devices::append_refresh_cookie(
+        &mut headers,
+        &refresh_raw,
+        state.config.jwt_refresh_ttl_days,
+        state.config.env == crate::config::AppEnv::Production,
+    );
+
     Ok((
         StatusCode::CREATED,
+        headers,
         Json(AuthResponse {
             access_token,
             refresh_token: refresh_raw,
@@ -123,7 +132,7 @@ pub async fn register(
 pub async fn login(
     State(state): State<Arc<AppState>>,
     Json(req): Json<LoginRequest>,
-) -> Result<(StatusCode, Json<AuthResponse>), AppError> {
+) -> Result<(StatusCode, axum::http::HeaderMap, Json<AuthResponse>), AppError> {
     verify_turnstile(&state, req.turnstile_token.as_deref()).await?;
     let identifier = req.identifier.trim();
     if identifier.is_empty() || req.password.is_empty() {
@@ -175,8 +184,17 @@ pub async fn login(
         state.config.jwt_access_ttl_secs,
     )?;
 
+    let mut headers = axum::http::HeaderMap::new();
+    crate::auth::devices::append_refresh_cookie(
+        &mut headers,
+        &refresh_raw,
+        state.config.jwt_refresh_ttl_days,
+        state.config.env == crate::config::AppEnv::Production,
+    );
+
     Ok((
         StatusCode::OK,
+        headers,
         Json(AuthResponse {
             access_token,
             refresh_token: refresh_raw,
