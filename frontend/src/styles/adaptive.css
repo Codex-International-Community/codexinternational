@@ -2374,32 +2374,6 @@ dialog.bot-reveal-modal {
   }
 }
 
-/* Navbar destinations use a restrained horizontal slide instead. */
-.app-shell.page-transition-slide .workspace-body {
-  animation: workspace-slide-in .34s cubic-bezier(.22, 1, .36, 1) both;
-}
-
-.app-shell.page-transition-slide .topbar {
-  animation: topbar-slide-in .3s cubic-bezier(.22, 1, .36, 1) both;
-}
-
-@keyframes workspace-slide-in {
-  from { opacity: .72; transform: translateX(24px); }
-  to { opacity: 1; transform: translateX(0); }
-}
-
-@keyframes topbar-slide-in {
-  from { opacity: .8; transform: translateX(12px); }
-  to { opacity: 1; transform: translateX(0); }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .app-shell.page-transition-slide .workspace-body,
-  .app-shell.page-transition-slide .topbar {
-    animation: none !important;
-  }
-}
-
 /* Desktop directory views retain the standard navigation rail and sidebar. */
 @media (min-width: 768px) {
   .app-shell.view-channels,
@@ -2443,36 +2417,6 @@ dialog.bot-reveal-modal {
   .app-shell.view-people > .server-rail,
   .app-shell.view-people > .channel-sidebar {
     display: none !important;
-  }
-}
-
-/* Direction-aware navbar slides: forward enters from the right, back from the left. */
-.app-shell.page-transition-slide-forward .workspace-body,
-.app-shell.page-transition-slide-forward .topbar {
-  animation: nav-slide-forward .38s cubic-bezier(.22, 1, .36, 1) both;
-}
-
-.app-shell.page-transition-slide-backward .workspace-body,
-.app-shell.page-transition-slide-backward .topbar {
-  animation: nav-slide-backward .38s cubic-bezier(.22, 1, .36, 1) both;
-}
-
-@keyframes nav-slide-forward {
-  from { opacity: .72; transform: translate3d(34px, 0, 0); }
-  to { opacity: 1; transform: translate3d(0, 0, 0); }
-}
-
-@keyframes nav-slide-backward {
-  from { opacity: .72; transform: translate3d(-34px, 0, 0); }
-  to { opacity: 1; transform: translate3d(0, 0, 0); }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .app-shell.page-transition-slide-forward .workspace-body,
-  .app-shell.page-transition-slide-forward .topbar,
-  .app-shell.page-transition-slide-backward .workspace-body,
-  .app-shell.page-transition-slide-backward .topbar {
-    animation: none !important;
   }
 }
 
@@ -2578,40 +2522,30 @@ dialog.bot-reveal-modal {
   }
 }
 
-/* Navigation slide: slower, directional, and with a softer landing. */
-.app-shell.page-transition-slide-forward .workspace-body,
-.app-shell.page-transition-slide-forward .topbar {
-  animation: x1-nav-forward .56s cubic-bezier(.22, 1, .36, 1) both;
-  will-change: transform, opacity;
+/* Animate only the active page panel. Never transform the whole workspace:
+   this avoids stale composited layers when mobile navigation is tapped rapidly. */
+.app-shell.page-transition-slide-forward .chat-panel {
+  animation: nav-panel-forward .22s ease-out both;
 }
 
-.app-shell.page-transition-slide-backward .workspace-body,
-.app-shell.page-transition-slide-backward .topbar {
-  animation: x1-nav-backward .56s cubic-bezier(.22, 1, .36, 1) both;
-  will-change: transform, opacity;
+.app-shell.page-transition-slide-backward .chat-panel {
+  animation: nav-panel-backward .22s ease-out both;
 }
 
-@keyframes x1-nav-forward {
-  0% { opacity: .68; transform: translate3d(52px, 0, 0); }
-  72% { opacity: 1; transform: translate3d(-3px, 0, 0); }
-  100% { opacity: 1; transform: translate3d(0, 0, 0); }
+@keyframes nav-panel-forward {
+  from { opacity: .82; transform: translateX(12px); }
+  to { opacity: 1; transform: translateX(0); }
 }
 
-@keyframes x1-nav-backward {
-  0% { opacity: .68; transform: translate3d(-52px, 0, 0); }
-  72% { opacity: 1; transform: translate3d(3px, 0, 0); }
-  100% { opacity: 1; transform: translate3d(0, 0, 0); }
+@keyframes nav-panel-backward {
+  from { opacity: .82; transform: translateX(-12px); }
+  to { opacity: 1; transform: translateX(0); }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .app-shell.page-transition-slide-forward .workspace-body,
-  .app-shell.page-transition-slide-forward .topbar,
-  .app-shell.page-transition-slide-backward .workspace-body,
-  .app-shell.page-transition-slide-backward .topbar,
-  .app-shell.view-discover > .server-rail,
-  .app-shell.view-discover > .channel-sidebar {
+  .app-shell.page-transition-slide-forward .chat-panel,
+  .app-shell.page-transition-slide-backward .chat-panel {
     animation: none !important;
-    transition: none !important;
   }
 }
 
