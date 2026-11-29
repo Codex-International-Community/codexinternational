@@ -1,6 +1,18 @@
 # CODEXINTERNATIONAL (CODEXTER)
 
-Super-App komunitas IT berbasis Rust Axum + PostgreSQL + Valkey 9.x + Cloudflare R2 + AWS Lambda dengan client web React TypeScript dan roadmap mobile Kotlin.
+Platform komunitas IT berbasis Rust Axum + PostgreSQL + Valkey 9.x + Cloudflare R2 + AWS Lambda dengan client web React TypeScript dan roadmap mobile Kotlin (transisi via Capacitor Hybrid).
+
+> **Positioning:** *"Seakrab WhatsApp, serapi Discord — tempat nongkrong dan tanya-jawab komunitas IT tanpa pertanyaan yang tenggelam, kode rapi (Markdown & Code Block), dan kontribusi tercatat."*
+
+## Arah Produk & Keunggulan Utama
+
+- **Komposisi 3 Lapisan (Tanpa Memangkas Fitur):**
+  1. **Pintu Masuk Akrab:** Chat komunitas dengan template channel awal sederhana (`#ngobrol`, `#tanya-jawab`, `#showcase`, `#info-komunitas`, dapat ditambah kapan saja) + Stories 24 jam.
+  2. **Kapabilitas & Moat Komunitas IT (`backend/src/moat/`):** *Solved-to-Wiki* (ubah diskusi menjadi artikel Q&A publik untuk SEO), *Verified Builder Profile* (+ badge SVG GitHub), *Runnable Code Snippets & Diff*, *Skill Radar & Question Routing*, serta *Channel ↔ Threads Bridge*.
+  3. **AI Native (`backend/src/ai/`):** *Catch Me Up*, *Smart Semantic Search*, *Auto-Triage Moderasi*, *Slash Command AI*, dan *Voice Meeting Notes* berbasis DeepSeek v4.1 Flash multi-key pool.
+- **Onboarding Invite-First:** Gratis (`ACTIVE`) untuk member awal yang bergabung melalui *invite link* berbatas waktu atau *invite personal* admin komunitas; *Entry Gate* berbayar berlaku untuk pendaftaran publik di luar jalur *invite* dan pencegahan *ban evasion*.
+- **Ekosistem Bot Self-Hosted (BYOB):** Developer/admin komunitas menjalankan server bot sendiri menggunakan `bot_tokens` terotorisasi (`APPROVED` oleh `dev`); *Managed Bot Hosting* ditunda ke fase lanjutan.
+- **Ekspansi Lintas Bidang:** Berakar di komunitas IT, dengan dukungan format tambahan (seperti LaTeX dan 3D) serta penyesuaian identitas netral mengikuti *demand* nyata.
 
 ## Navigasi Dokumentasi
 

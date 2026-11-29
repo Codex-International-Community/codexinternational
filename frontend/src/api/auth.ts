@@ -23,6 +23,7 @@ export interface RegisterPayload {
   display_name: string
   email: string
   password: string
+  otp_code: string
   turnstile_token?: string
 }
 
@@ -75,7 +76,7 @@ export async function loginWithPassword(payload: LoginPayload): Promise<AuthSess
 
 export async function sendEmailOtp(
   email: string,
-  purpose: 'login' | 'verify_email' = 'login',
+  purpose: 'login' | 'verify_email' | 'register' = 'login',
   turnstileToken?: string,
 ): Promise<SendOtpResponse> {
   return apiRequest<SendOtpResponse>('/api/v1/auth/otp/send', {

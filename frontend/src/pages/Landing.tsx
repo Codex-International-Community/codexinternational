@@ -72,9 +72,11 @@ export function Landing({ onAuthenticated, onBrowseThreads, initialError = '' }:
   const [mobileStep, setMobileStep] = useState<MobileStep>('welcome')
   const [stepDir, setStepDir] = useState<'forward' | 'back'>('forward')
   const [otpSent, setOtpSent] = useState(false)
+  const [regOtpSent, setRegOtpSent] = useState(false)
 
   const [email, setEmail] = useState('')
   const [otpCode, setOtpCode] = useState('')
+  const [regOtpCode, setRegOtpCode] = useState('')
   const [identifier, setIdentifier] = useState('')
   const [password, setPassword] = useState('')
   const [username, setUsername] = useState('')
@@ -224,8 +226,7 @@ export function Landing({ onAuthenticated, onBrowseThreads, initialError = '' }:
     setError(err instanceof Error ? err.message : 'Authentication request failed.')
   }
 
-  const handleSendOtp = async (e?: FormEvent) => {
-    e?.preventDefault()
+  const sendOtpForPurpose = async (purpose: 'login' | 'register') => {
     if (!validEmail || busy || cooldownSecs > 0) return
     if (isTurnstileEnabled && !turnstileToken) {
       setError('Please complete the Turnstile verification.')
@@ -235,20 +236,29 @@ export function Landing({ onAuthenticated, onBrowseThreads, initialError = '' }:
     setInfo('')
     setBusy(true)
     try {
-      const res = await sendEmailOtp(email.trim(), 'login', turnstileToken || undefined)
-      setOtpSent(true)
+      const res = await sendEmailOtp(email.trim(), purpose, turnstileToken || undefined)
+      if (purpose === 'register') {
+        setRegOtpSent(true)
+      } else {
+        setOtpSent(true)
+        if (isMobile) {
+          setStepDir('forward')
+          setMobileStep('otp-verify')
+        }
+      }
       setCooldownSecs(res.next_retry_after_secs > 0 ? res.next_retry_after_secs : 60)
       setInfo(`6-digit OTP sent to ${email.trim()}. Expires in ${Math.round(res.expires_in_secs / 60)} min.`)
-      if (isMobile) {
-        setStepDir('forward')
-        setMobileStep('otp-verify')
-      }
     } catch (err) {
       handleApiFailure(err)
     } finally {
       resetTurnstile()
       setBusy(false)
     }
+  }
+
+  const handleSendOtp = async (e?: FormEvent) => {
+    e?.preventDefault()
+    await sendOtpForPurpose('login')
   }
 
   const handleVerifyOtp = async (e: FormEvent) => {
@@ -292,8 +302,15 @@ export function Landing({ onAuthenticated, onBrowseThreads, initialError = '' }:
 
   const handleRegister = async (e: FormEvent) => {
     e.preventDefault()
-    if (!username.trim() || !displayName.trim() || !validEmail || password.length < 8 || busy) {
-      setError('Fill username, display name, valid email, and password (min 8 chars).')
+    if (
+      !username.trim() ||
+      !displayName.trim() ||
+      !validEmail ||
+      password.length < 8 ||
+      regOtpCode.trim().length !== 6 ||
+      busy
+    ) {
+      setError('Fill username, display name, valid email, password (min 8 chars), and 6-digit OTP.')
       return
     }
     if (isTurnstileEnabled && !turnstileToken) {
@@ -308,6 +325,7 @@ export function Landing({ onAuthenticated, onBrowseThreads, initialError = '' }:
         display_name: displayName.trim(),
         email: email.trim(),
         password,
+        otp_code: regOtpCode.trim(),
         turnstile_token: turnstileToken || undefined,
       })
       onAuthenticated()
@@ -495,6 +513,31 @@ export function Landing({ onAuthenticated, onBrowseThreads, initialError = '' }:
         onChange={(e) => setEmail(e.target.value)}
         disabled={busy}
       />
+      <button
+        type="button"
+        className={`landing-continue ${validEmail && !busy && cooldownSecs === 0 ? 'is-ready' : ''}`}
+        disabled={!validEmail || busy || cooldownSecs > 0}
+        onClick={() => void sendOtpForPurpose('register')}
+      >
+        {cooldownSecs > 0
+          ? `Resend OTP in ${cooldownSecs}s`
+          : regOtpSent
+            ? 'Resend verification code'
+            : 'Send verification code'}
+      </button>
+      <label className="landing-field-label" htmlFor="reg-otp">EMAIL VERIFICATION CODE</label>
+      <input
+        id="reg-otp"
+        type="text"
+        inputMode="numeric"
+        maxLength={6}
+        autoComplete="one-time-code"
+        className="landing-input landing-otp-input"
+        placeholder="000000"
+        value={regOtpCode}
+        onChange={(e) => setRegOtpCode(e.target.value.replace(/\D/g, ''))}
+        disabled={busy}
+      />
       <label className="landing-field-label" htmlFor="reg-pass">PASSWORD (MIN 8 CHARS)</label>
       <input
         id="reg-pass"
@@ -509,7 +552,7 @@ export function Landing({ onAuthenticated, onBrowseThreads, initialError = '' }:
       <TurnstileWidget onToken={setTurnstileToken} resetKey={turnstileResetKey} />
       <button
         type="submit"
-        className={`landing-continue ${username.trim() && displayName.trim() && validEmail && password.length >= 8 && !busy ? 'is-ready' : ''}`}
+        className={`landing-continue ${username.trim() && displayName.trim() && validEmail && regOtpCode.trim().length === 6 && password.length >= 8 && !busy ? 'is-ready' : ''}`}
         disabled={busy}
       >
         {busy ? 'Creating account…' : 'Create account'}

@@ -100,8 +100,8 @@ pub async fn create_user_with_device(
     let mut tx = pool.begin().await?;
 
     let profile = sqlx::query_as::<_, UserProfile>(
-        "INSERT INTO users (id, username, display_name, email, password_hash)
-         VALUES ($1, $2, $3, $4, $5)
+        "INSERT INTO users (id, username, display_name, email, password_hash, email_verified_at)
+         VALUES ($1, $2, $3, $4, $5, NOW())
          RETURNING id, uid, uid_login_enabled, (password_hash IS NOT NULL) AS has_password,
                    username, display_name, avatar_media_id, email, email_verified_at, bio,
                    platform_role, platform_badge, is_verified, can_bypass_compress, global_xp, global_level, created_at",

@@ -299,7 +299,8 @@ async fn test_register_and_otp_reject_quoted_or_control_emails() {
                             "username": "valid_user",
                             "display_name": "Valid User",
                             "email": bad_email,
-                            "password": "StrongPassword123!"
+                            "password": "StrongPassword123!",
+                            "otp_code": "123456"
                         })
                         .to_string(),
                     ))
@@ -313,6 +314,30 @@ async fn test_register_and_otp_reject_quoted_or_control_emails() {
             "expected 400 for malformed email {bad_email:?}"
         );
     }
+
+    // Register must also reject non-6-digit OTP codes before touching DB.
+    let bad_otp_res = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .method("POST")
+                .uri("/api/v1/auth/register")
+                .header("content-type", "application/json")
+                .body(Body::from(
+                    json!({
+                        "username": "valid_user",
+                        "display_name": "Valid User",
+                        "email": "valid@example.com",
+                        "password": "StrongPassword123!",
+                        "otp_code": "12ab"
+                    })
+                    .to_string(),
+                ))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(bad_otp_res.status(), StatusCode::BAD_REQUEST);
 }
 
 #[tokio::test]
