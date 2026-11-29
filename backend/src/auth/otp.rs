@@ -328,7 +328,7 @@ pub async fn verify_otp(
     }
 
     if purpose == "verify_email" {
-        let res = sqlx::query(
+        let _res = sqlx::query(
             "UPDATE users
              SET email_verified_at = COALESCE(email_verified_at, NOW()), updated_at = NOW()
              WHERE LOWER(email) = LOWER($1)",
@@ -336,10 +336,6 @@ pub async fn verify_otp(
         .bind(&email)
         .execute(&state.pg)
         .await?;
-
-        if res.rows_affected() == 0 {
-            return Err(AppError::NotFound("user with email not found".to_string()));
-        }
 
         return Ok(Json(VerifyOtpResponse::Verified { verified: true }));
     }
@@ -458,6 +454,6 @@ pub(crate) fn derive_unique_username(email: &str) -> String {
     } else {
         prefix
     };
-    let suffix: u32 = OsRng.gen_range(1000..9999);
-    format!("{base}_{suffix}")
+    let suffix: u32 = OsRng.r#gen();
+    format!("{base}_{suffix:08x}")
 }

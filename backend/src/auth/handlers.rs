@@ -470,6 +470,11 @@ pub(crate) fn validate_password(raw: &str) -> Result<(), AppError> {
             "password must be 8-128 characters".to_string(),
         ));
     }
+    if !raw.chars().any(|c| c.is_alphabetic()) || !raw.chars().any(|c| c.is_ascii_digit()) {
+        return Err(AppError::BadRequest(
+            "password must include at least one letter and one number".to_string(),
+        ));
+    }
     Ok(())
 }
 

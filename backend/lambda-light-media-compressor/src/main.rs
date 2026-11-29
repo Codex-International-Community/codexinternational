@@ -128,10 +128,7 @@ async fn function_handler(
 ) -> Result<MediaJobResult, LambdaError> {
     let payload = event.payload;
     let kind = payload.kind.as_deref().unwrap_or("image");
-    let callback_url = ctx
-        .webhook_url
-        .clone()
-        .or_else(|| payload.callback_url.filter(|u| u.starts_with("https://")));
+    let callback_url = ctx.webhook_url.clone();
 
     tracing::info!(
         media_id = %payload.media_id,
