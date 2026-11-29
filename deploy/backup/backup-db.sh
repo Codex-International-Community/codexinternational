@@ -13,7 +13,7 @@ if [[ -f "${PROJECT_DIR}/.env" ]]; then
   set +a
 fi
 
-: "${R2_BUCKET:?R2_BUCKET must be set in .env}"
+: "${R2_BACKUP_BUCKET:?R2_BACKUP_BUCKET must be set to a dedicated private backup bucket in .env}"
 : "${R2_ACCOUNT_ID:?R2_ACCOUNT_ID must be set in .env}"
 : "${R2_ACCESS_KEY_ID:?R2_ACCESS_KEY_ID must be set in .env}"
 : "${R2_SECRET_ACCESS_KEY:?R2_SECRET_ACCESS_KEY must be set in .env}"
@@ -38,8 +38,7 @@ fi
 
 mv "${TMP_FILE}" "${BACKUP_FILE}"
 chmod 600 "${BACKUP_FILE}"
-# Prefer a dedicated private bucket for DB dumps; never use a public media bucket.
-TARGET_BUCKET="${R2_BACKUP_BUCKET:-${R2_BUCKET}}"
+TARGET_BUCKET="${R2_BACKUP_BUCKET}"
 echo "[backup-db] Uploading ${R2_KEY} to Cloudflare R2 bucket ${TARGET_BUCKET}..."
 
 BACKUP_FILE="${BACKUP_FILE}" \

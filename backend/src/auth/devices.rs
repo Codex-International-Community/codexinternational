@@ -26,6 +26,7 @@ use crate::{
 };
 
 pub const REFRESH_COOKIE_NAME: &str = "codexter_rt";
+pub const REFRESH_COOKIE_HOST_NAME: &str = "__Host-codexter_rt";
 
 pub fn append_refresh_cookie(
     headers: &mut HeaderMap,
@@ -34,19 +35,26 @@ pub fn append_refresh_cookie(
     is_prod: bool,
 ) {
     let max_age = ttl_days.saturating_mul(86_400);
-    let secure = if is_prod { "; Secure" } else { "" };
-    let cookie = format!(
-        "{REFRESH_COOKIE_NAME}={token}; HttpOnly; SameSite=Lax; Path=/api/v1/auth; Max-Age={max_age}{secure}"
-    );
+    let cookie = if is_prod {
+        format!(
+            "{REFRESH_COOKIE_HOST_NAME}={token}; HttpOnly; SameSite=Lax; Path=/; Max-Age={max_age}; Secure"
+        )
+    } else {
+        format!(
+            "{REFRESH_COOKIE_NAME}={token}; HttpOnly; SameSite=Lax; Path=/api/v1/auth; Max-Age={max_age}"
+        )
+    };
     if let Ok(val) = HeaderValue::from_str(&cookie) {
         headers.append(header::SET_COOKIE, val);
     }
 }
 
 pub fn clear_refresh_cookie(headers: &mut HeaderMap, is_prod: bool) {
-    let secure = if is_prod { "; Secure" } else { "" };
-    let cookie =
-        format!("{REFRESH_COOKIE_NAME}=; HttpOnly; SameSite=Lax; Path=/api/v1/auth; Max-Age=0{secure}");
+    let cookie = if is_prod {
+        format!("{REFRESH_COOKIE_HOST_NAME}=; HttpOnly; SameSite=Lax; Path=/; Max-Age=0; Secure")
+    } else {
+        format!("{REFRESH_COOKIE_NAME}=; HttpOnly; SameSite=Lax; Path=/api/v1/auth; Max-Age=0")
+    };
     if let Ok(val) = HeaderValue::from_str(&cookie) {
         headers.append(header::SET_COOKIE, val);
     }
@@ -56,10 +64,12 @@ fn extract_refresh_cookie(headers: &HeaderMap) -> Option<String> {
     let raw = headers.get(header::COOKIE)?.to_str().ok()?;
     for part in raw.split(';') {
         let trimmed = part.trim();
-        if let Some(val) = trimmed.strip_prefix(&format!("{REFRESH_COOKIE_NAME}="))
-            && !val.trim().is_empty()
-        {
-            return Some(val.trim().to_string());
+        for name in [REFRESH_COOKIE_HOST_NAME, REFRESH_COOKIE_NAME] {
+            if let Some(val) = trimmed.strip_prefix(&format!("{name}="))
+                && !val.trim().is_empty()
+            {
+                return Some(val.trim().to_string());
+            }
         }
     }
     None
@@ -99,6 +109,7 @@ pub async fn refresh(
         .and_then(|Json(r)| r.refresh_token)
         .map(|s| s.trim().to_string())
         .filter(|s| !s.is_empty());
+    let from_cookie = body_token.is_none();
     let token = body_token
         .or_else(|| extract_refresh_cookie(&headers))
         .ok_or_else(|| AppError::BadRequest("refresh_token is required".to_string()))?;
@@ -176,7 +187,7 @@ pub async fn refresh(
         resp_headers,
         Json(AuthResponse {
             access_token,
-            refresh_token: new_raw,
+            refresh_token: if from_cookie { String::new() } else { new_raw },
             token_type: "Bearer",
             expires_in: state.config.jwt_access_ttl_secs,
             device_id: session.id,

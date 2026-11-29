@@ -448,7 +448,7 @@ pub async fn upload(
     if kind == "image" {
         validate_image_dimensions(&body)?;
     } else if kind == "file" {
-        validate_zip_bomb_if_archive(&mime_type, &body)?;
+        validate_zip_bomb_if_archive(&mime_type, body.clone()).await?;
     }
 
     let size_bytes = i64::try_from(body.len()).map_err(|error| AppError::Internal(error.into()))?;
@@ -520,7 +520,7 @@ pub struct CompressedImage {
     pub extension: &'static str,
 }
 
-fn validate_image_dimensions(input: &[u8]) -> Result<(), AppError> {
+pub(crate) fn validate_image_dimensions(input: &[u8]) -> Result<(), AppError> {
     let mut reader = ImageReader::new(Cursor::new(input))
         .with_guessed_format()
         .map_err(|_| AppError::BadRequest("unable to determine image format".to_string()))?;
@@ -535,17 +535,33 @@ fn validate_image_dimensions(input: &[u8]) -> Result<(), AppError> {
     Ok(())
 }
 
-fn validate_zip_bomb_if_archive(mime_type: &str, data: &[u8]) -> Result<(), AppError> {
-    let is_office = matches!(
-        mime_type,
-        "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
-            | "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
-            | "application/vnd.openxmlformats-officedocument.presentationml.presentation"
-    );
-    if mime_type != "application/zip" && !is_office {
+fn is_zip_or_office_mime(mime_type: &str) -> bool {
+    mime_type == "application/zip"
+        || matches!(
+            mime_type,
+            "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+                | "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+                | "application/vnd.openxmlformats-officedocument.presentationml.presentation"
+        )
+}
+
+static ZIP_INSPECT_SEM: tokio::sync::Semaphore = tokio::sync::Semaphore::const_new(4);
+
+async fn validate_zip_bomb_if_archive(mime_type: &str, data: Bytes) -> Result<(), AppError> {
+    if !is_zip_or_office_mime(mime_type) {
         return Ok(());
     }
-    inspect_zip_recursive(data, is_office, 0)
+    let is_office = mime_type != "application/zip";
+    let _permit = ZIP_INSPECT_SEM
+        .acquire()
+        .await
+        .map_err(|_| AppError::ServiceUnavailable {
+            retry_after_secs: 5,
+            message: "archive inspection busy".to_string(),
+        })?;
+    tokio::task::spawn_blocking(move || inspect_zip_recursive(&data, is_office, 0))
+        .await
+        .map_err(|e| AppError::Internal(e.into()))?
 }
 
 fn inspect_zip_recursive(data: &[u8], is_office: bool, depth: usize) -> Result<(), AppError> {
@@ -597,6 +613,11 @@ fn inspect_zip_recursive(data: &[u8], is_office: bool, depth: usize) -> Result<(
                 return Err(AppError::BadRequest("archive decompressed size exceeds 250 MB limit".to_string()));
             }
             if is_nested {
+                if nested_bytes.len().saturating_add(n) > SMALL_BYPASS as usize {
+                    return Err(AppError::BadRequest(
+                        "nested archive exceeds 10 MB inspection limit".to_string(),
+                    ));
+                }
                 nested_bytes.extend_from_slice(&buf[..n]);
             }
         }
@@ -1231,22 +1252,41 @@ pub async fn complete(
         ));
     }
 
-    if let Ok(get_url) = presigned_r2_url(&state.config, "GET", &r2_key, 60)
-        && let Ok(range_res) = HTTP_CLIENT
-            .get(get_url)
-            .header(reqwest::header::RANGE, "bytes=0-63")
-            .send()
-            .await
-        && range_res.status().is_success()
-        && let Ok(prefix) = range_res.bytes().await
-        && !magic_signature_matches(&mime_type, &prefix)
-    {
+    let get_url = presigned_r2_url(&state.config, "GET", &r2_key, 60)?;
+    let needs_full_inspect = kind == "image" || (kind == "file" && is_zip_or_office_mime(&mime_type));
+    let mut get_req = HTTP_CLIENT.get(get_url);
+    if !needs_full_inspect {
+        get_req = get_req.header(reqwest::header::RANGE, "bytes=0-63");
+    }
+    let get_res = get_req.send().await.map_err(|e| AppError::Internal(e.into()))?;
+    if !get_res.status().is_success() {
+        return Err(AppError::ServiceUnavailable {
+            retry_after_secs: 5,
+            message: "unable to verify uploaded media in storage".to_string(),
+        });
+    }
+    let downloaded = get_res
+        .bytes()
+        .await
+        .map_err(|e| AppError::Internal(e.into()))?;
+
+    let validation_err = if !magic_signature_matches(&mime_type, &downloaded) {
+        Some(AppError::BadRequest(
+            "uploaded file signature does not match declared MIME type".to_string(),
+        ))
+    } else if kind == "image" {
+        validate_image_dimensions(&downloaded).err()
+    } else if kind == "file" && is_zip_or_office_mime(&mime_type) {
+        validate_zip_bomb_if_archive(&mime_type, downloaded).await.err()
+    } else {
+        None
+    };
+
+    if let Some(err) = validation_err {
         if let Ok(delete_url) = presigned_r2_url(&state.config, "DELETE", &r2_key, 60) {
             let _ = HTTP_CLIENT.delete(delete_url).send().await;
         }
-        return Err(AppError::BadRequest(
-            "uploaded file signature does not match declared MIME type".to_string(),
-        ));
+        return Err(err);
     }
 
     let next_status = if kind == "video" && !state.config.aws_lambda_video_fn.trim().is_empty() {

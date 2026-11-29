@@ -143,7 +143,10 @@ pub async fn enqueue(
                 Vec::<String>::new(),
             )
             .await
-            .unwrap_or(1);
+            .map_err(|_| AppError::ServiceUnavailable {
+                retry_after_secs: 5,
+                message: "chat rate limiter unavailable".into(),
+            })?;
         if count > 15 {
             return Err(AppError::TooManyRequests {
                 retry_after_secs: 10,

@@ -60,7 +60,7 @@ services:
       - ./valkey-data:/data
       - ./docker/valkey/valkey.conf:/usr/local/etc/valkey/valkey.conf:ro
     healthcheck:
-      test: ["CMD-SHELL", "if [ -n \"$$VALKEY_PASSWORD\" ]; then valkey-cli -a \"$$VALKEY_PASSWORD\" --no-auth-warning ping; else valkey-cli ping; fi"]
+      test: ["CMD-SHELL", "if [ -n \"$$VALKEY_PASSWORD\" ]; then VALKEYCLI_AUTH=\"$$VALKEY_PASSWORD\" valkey-cli ping; else valkey-cli ping; fi"]
       interval: 5s
       timeout: 3s
       retries: 10

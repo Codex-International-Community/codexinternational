@@ -183,6 +183,7 @@ async fn upload_sticker(
             "file contents do not match the selected image type".to_string(),
         ));
     }
+    crate::media::validate_image_dimensions(&body)?;
 
     let label = headers
         .get("x-sticker-label")

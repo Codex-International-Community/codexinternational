@@ -1047,6 +1047,9 @@ async fn execute_dev_delete_chat_message(
             "active On-Duty session required for this server".to_string(),
         ));
     }
+    if let Some(owner_id) = sender_id {
+        ensure_actor_outranks(&state.pg, dev_user_id, owner_id).await?;
+    }
 
     sqlx::query("UPDATE messages SET content = NULL, deleted_at = NOW() WHERE id = $1")
         .bind(message_id)
@@ -1288,9 +1291,26 @@ pub async fn resolve_dev_report(
     if action == "delete_content" {
         match target_type.as_str() {
             "social_post" => {
+                if let Some(owner_id) =
+                    sqlx::query_scalar::<_, Uuid>("SELECT user_id FROM posts WHERE id = $1")
+                        .bind(target_id)
+                        .fetch_optional(&state.pg)
+                        .await?
+                {
+                    ensure_actor_outranks(&state.pg, auth.user_id, owner_id).await?;
+                }
                 let _ = crate::social::repo::dev_delete_post(&state, target_id).await;
             }
             "social_reply" => {
+                if let Some(owner_id) = sqlx::query_scalar::<_, Uuid>(
+                    "SELECT user_id FROM post_replies WHERE id = $1",
+                )
+                .bind(target_id)
+                .fetch_optional(&state.pg)
+                .await?
+                {
+                    ensure_actor_outranks(&state.pg, auth.user_id, owner_id).await?;
+                }
                 let _ = crate::social::repo::dev_delete_reply(&state, target_id).await;
             }
             "chat_message" => {
