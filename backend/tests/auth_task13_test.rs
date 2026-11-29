@@ -152,11 +152,21 @@ async fn test_refresh_token_rotation_and_reuse_revokes_all() {
     run_migrations(&pool).await.unwrap();
 
     let state = Arc::new(AppState::connect_lazy(cfg).unwrap());
-    let app = app_router(state);
+    let app = app_router(state.clone());
 
     let tag = &Uuid::now_v7().simple().to_string()[..10];
     let username = format!("rot_{tag}");
     let email = format!("{username}@example.com");
+    let email_hash = backend::auth::jwt::hash_token(&email);
+    let otp_key = format!("auth:otp:register:{email_hash}");
+    let otp_digest = backend::auth::jwt::hash_token(&format!("register:{email}:123456"));
+    fred::interfaces::HashesInterface::hset::<(), _, _>(
+        &state.valkey,
+        &otp_key,
+        vec![("otp_hash", otp_digest.as_str()), ("attempts", "0")],
+    )
+    .await
+    .unwrap();
 
     let reg_res = app
         .clone()
@@ -170,7 +180,8 @@ async fn test_refresh_token_rotation_and_reuse_revokes_all() {
                         "username": username,
                         "display_name": "Rotation Tester",
                         "email": email,
-                        "password": "StrongPassword123!"
+                        "password": "StrongPassword123!",
+                        "otp_code": "123456"
                     })
                     .to_string(),
                 ))
