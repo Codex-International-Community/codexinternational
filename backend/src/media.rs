@@ -1171,6 +1171,50 @@ pub async fn presign(
     }))
 }
 
+static LAMBDA_CLIENT: tokio::sync::OnceCell<aws_sdk_lambda::Client> = tokio::sync::OnceCell::const_new();
+
+async fn get_lambda_client() -> &'static aws_sdk_lambda::Client {
+    LAMBDA_CLIENT
+        .get_or_init(|| async {
+            let sdk_cfg =
+                aws_config::load_defaults(aws_config::BehaviorVersion::latest()).await;
+            aws_sdk_lambda::Client::new(&sdk_cfg)
+        })
+        .await
+}
+
+async fn invoke_video_lambda(
+    fn_name: &str,
+    media_id: Uuid,
+    source_key: &str,
+    dest_key: &str,
+    tier: QualityTier,
+) -> Result<(), AppError> {
+    let payload = serde_json::json!({
+        "media_id": media_id.to_string(),
+        "source_key": source_key,
+        "dest_key": dest_key,
+        "quality_tier": tier.as_str(),
+    });
+    let bytes = serde_json::to_vec(&payload).map_err(|e| AppError::Internal(e.into()))?;
+    get_lambda_client()
+        .await
+        .invoke()
+        .function_name(fn_name)
+        .invocation_type(aws_sdk_lambda::types::InvocationType::Event)
+        .payload(aws_sdk_lambda::primitives::Blob::new(bytes))
+        .send()
+        .await
+        .map_err(|e| {
+            tracing::error!(error = %e, fn_name = %fn_name, media_id = %media_id, "failed to invoke video lambda");
+            AppError::ServiceUnavailable {
+                retry_after_secs: 10,
+                message: "video processing service unavailable".to_string(),
+            }
+        })?;
+    Ok(())
+}
+
 pub async fn complete(
     State(state): State<Arc<AppState>>,
     auth: AuthUser,
@@ -1296,6 +1340,15 @@ pub async fn complete(
     };
 
     if next_status == "PROCESSING" {
+        let dest_key = format!("compressed/videos/{}/{media_id}.mp4", auth.user_id);
+        invoke_video_lambda(
+            state.config.aws_lambda_video_fn.trim(),
+            media_id,
+            &r2_key,
+            &dest_key,
+            tier,
+        )
+        .await?;
         sqlx::query(
             "UPDATE media_assets
              SET status = 'PROCESSING', size_bytes = $2, r2_raw_key = r2_key

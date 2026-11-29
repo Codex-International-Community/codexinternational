@@ -205,6 +205,14 @@ pub async fn create_post(
     .bind(now)
     .execute(&state.pg)
     .await?;
+    crate::ai::features::spawn_index_content(
+        state.pg.clone(),
+        "post",
+        post_id,
+        None,
+        Some(user_id),
+        content.clone(),
+    );
 
     let user: (String, String, String, Option<String>, bool, Option<Uuid>) = sqlx::query_as(
         "SELECT display_name, username, platform_role, platform_badge, is_verified, avatar_media_id FROM users WHERE id = $1",
