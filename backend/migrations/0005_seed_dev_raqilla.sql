@@ -10,6 +10,7 @@ BEGIN
     INTO target_user_id, target_created_at
     FROM users
     WHERE LOWER(email) = 'raqillaachmad@gmail.com'
+      AND email_verified_at IS NOT NULL
     LIMIT 1;
 
     IF target_user_id IS NOT NULL THEN

@@ -276,7 +276,7 @@ impl AppConfig {
                     format!("https://{trimmed}")
                 }
             },
-            aws_lambda_video_fn: get_or("AWS_LAMBDA_VIDEO_FN", "codexter-video-compressor"),
+            aws_lambda_video_fn: get_or("AWS_LAMBDA_VIDEO_FN", ""),
             msg_flush_interval_ms: parse_u64("MSG_FLUSH_INTERVAL_MS", 250)?,
             counter_flush_interval_ms: parse_u64("COUNTER_FLUSH_INTERVAL_MS", 500)?,
             cors_allowed_origins: get_or(

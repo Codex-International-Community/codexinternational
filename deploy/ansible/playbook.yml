@@ -68,6 +68,15 @@
         state: present
         update_cache: true
 
+    - name: Verify Caddy >= 2.11.5 (CVE-2026-55458)
+      ansible.builtin.shell: |
+        set -euo pipefail
+        ver="$(caddy version | awk '{print $1}' | sed 's/^v//')"
+        dpkg --compare-versions "$ver" ge "2.11.5"
+      args:
+        executable: /bin/bash
+      changed_when: false
+
     - name: Install Node.js {{ node_major_version }}.x via NodeSource
       ansible.builtin.shell: |
         set -euo pipefail
