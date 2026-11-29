@@ -109,7 +109,7 @@ export async function fetchMe(): Promise<AuthUserProfile> {
 export async function logoutSession(): Promise<void> {
   const current = getSession()
   try {
-    if (current?.access_token) {
+    if (current?.access_token || current?.device_id) {
       await apiRequest<void>('/api/v1/auth/logout', {
         method: 'POST',
         retryOnUnauthorized: false,
