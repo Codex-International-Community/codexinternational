@@ -40,8 +40,15 @@ fn derive_ai_cipher_key(cfg: &crate::config::AppConfig) -> [u8; 32] {
     hasher.finalize().into()
 }
 
-fn encrypt_ai_key(cfg: &crate::config::AppConfig, key_id: Uuid, plain: &str) -> Result<String, AppError> {
-    use aes_gcm::{Aes256Gcm, KeyInit, Nonce, aead::{Aead, Payload}};
+fn encrypt_ai_key(
+    cfg: &crate::config::AppConfig,
+    key_id: Uuid,
+    plain: &str,
+) -> Result<String, AppError> {
+    use aes_gcm::{
+        Aes256Gcm, KeyInit, Nonce,
+        aead::{Aead, Payload},
+    };
     use rand::RngCore;
     let key = derive_ai_cipher_key(cfg);
     let cipher = Aes256Gcm::new_from_slice(&key)
@@ -64,8 +71,15 @@ fn encrypt_ai_key(cfg: &crate::config::AppConfig, key_id: Uuid, plain: &str) -> 
     ))
 }
 
-fn decrypt_ai_key(cfg: &crate::config::AppConfig, key_id: Uuid, stored: &str) -> Result<String, AppError> {
-    use aes_gcm::{Aes256Gcm, KeyInit, Nonce, aead::{Aead, Payload}};
+fn decrypt_ai_key(
+    cfg: &crate::config::AppConfig,
+    key_id: Uuid,
+    stored: &str,
+) -> Result<String, AppError> {
+    use aes_gcm::{
+        Aes256Gcm, KeyInit, Nonce,
+        aead::{Aead, Payload},
+    };
     let (rest, aad) = if let Some(r) = stored.strip_prefix(AI_KEY_ENC_V2_PREFIX) {
         (r, key_id.as_bytes().as_slice())
     } else if let Some(r) = stored.strip_prefix(AI_KEY_ENC_V1_PREFIX) {
@@ -75,7 +89,9 @@ fn decrypt_ai_key(cfg: &crate::config::AppConfig, key_id: Uuid, stored: &str) ->
         return Ok(stored.to_string());
     };
     let Some((nonce_hex, ct_hex)) = rest.split_once(':') else {
-        return Err(AppError::Internal(anyhow::anyhow!("malformed encrypted AI key")));
+        return Err(AppError::Internal(anyhow::anyhow!(
+            "malformed encrypted AI key"
+        )));
     };
     let nonce_bytes = hex::decode(nonce_hex)
         .map_err(|e| AppError::Internal(anyhow::anyhow!("invalid AI key nonce: {e}")))?;
@@ -96,8 +112,7 @@ fn decrypt_ai_key(cfg: &crate::config::AppConfig, key_id: Uuid, stored: &str) ->
             },
         )
         .map_err(|e| AppError::Internal(anyhow::anyhow!("ai key decrypt: {e}")))?;
-    String::from_utf8(pt)
-        .map_err(|e| AppError::Internal(anyhow::anyhow!("ai key utf8: {e}")))
+    String::from_utf8(pt).map_err(|e| AppError::Internal(anyhow::anyhow!("ai key utf8: {e}")))
 }
 
 #[derive(Debug, Serialize, FromRow)]

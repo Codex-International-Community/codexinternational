@@ -441,9 +441,7 @@ async fn get_actor_weight(
             .fetch_one(pg)
             .await?;
     if row.0 != "dev" {
-        return Err(AppError::Forbidden(
-            "developer role required".to_string(),
-        ));
+        return Err(AppError::Forbidden("developer role required".to_string()));
     }
     let w = platform_weight(&row.0, row.1.as_deref());
     Ok((row.0, row.1, w))
@@ -966,11 +964,10 @@ pub async fn dev_delete_social_post(
 ) -> Result<StatusCode, AppError> {
     ensure_dev(&auth)?;
     let reason = require_reason(&req.reason)?;
-    if let Some(owner_id) =
-        sqlx::query_scalar::<_, Uuid>("SELECT user_id FROM posts WHERE id = $1")
-            .bind(post_id)
-            .fetch_optional(&state.pg)
-            .await?
+    if let Some(owner_id) = sqlx::query_scalar::<_, Uuid>("SELECT user_id FROM posts WHERE id = $1")
+        .bind(post_id)
+        .fetch_optional(&state.pg)
+        .await?
     {
         ensure_actor_outranks(&state.pg, auth.user_id, owner_id).await?;
     }
@@ -1055,7 +1052,11 @@ async fn execute_dev_delete_chat_message(
         .bind(message_id)
         .execute(&state.pg)
         .await?;
-    crate::ai::features::spawn_delete_indexed_content(state.pg.clone(), "message", vec![message_id]);
+    crate::ai::features::spawn_delete_indexed_content(
+        state.pg.clone(),
+        "message",
+        vec![message_id],
+    );
 
     let event = serde_json::json!({"type":"MESSAGE_DELETE","id":message_id,"channelId":channel_id});
     let _: Result<i64, _> = state
@@ -1302,12 +1303,11 @@ pub async fn resolve_dev_report(
                 let _ = crate::social::repo::dev_delete_post(&state, target_id).await;
             }
             "social_reply" => {
-                if let Some(owner_id) = sqlx::query_scalar::<_, Uuid>(
-                    "SELECT user_id FROM post_replies WHERE id = $1",
-                )
-                .bind(target_id)
-                .fetch_optional(&state.pg)
-                .await?
+                if let Some(owner_id) =
+                    sqlx::query_scalar::<_, Uuid>("SELECT user_id FROM post_replies WHERE id = $1")
+                        .bind(target_id)
+                        .fetch_optional(&state.pg)
+                        .await?
                 {
                     ensure_actor_outranks(&state.pg, auth.user_id, owner_id).await?;
                 }
