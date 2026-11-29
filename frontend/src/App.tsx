@@ -53,8 +53,22 @@ export default function App() {
     const preventTextSelection = (event: Event) => {
       if (!isEditable(event.target)) event.preventDefault()
     }
-    document.addEventListener('selectstart', preventTextSelection)
-    document.addEventListener('contextmenu', preventTextSelection)
+    // Capture selection attempts before nested components can handle them.
+    document.addEventListener('selectstart', preventTextSelection, true)
+    document.addEventListener('contextmenu', preventTextSelection, true)
+
+    // Android WebView/Chrome can retain a native range even when user-select is disabled.
+    // Clear only non-editable selections; preserve text selection inside form controls.
+    const clearNonEditableSelection = () => {
+      const selection = document.getSelection()
+      if (!selection || selection.isCollapsed) return
+      const anchor = selection.anchorNode
+      const element = anchor instanceof Element ? anchor : anchor?.parentElement
+      if (!element?.closest('input, textarea, select, [contenteditable="true"], [contenteditable=""], [role="textbox"]')) {
+        selection.removeAllRanges()
+      }
+    }
+    document.addEventListener('selectionchange', clearNonEditableSelection)
 
     // The app uses internal scroll panels (the document itself is overflow-hidden),
     // so provide a pull-to-refresh gesture for whichever panel is touched at its top.
@@ -137,8 +151,9 @@ export default function App() {
     document.addEventListener('touchcancel', resetPull, { passive: true })
 
     return () => {
-      document.removeEventListener('selectstart', preventTextSelection)
-      document.removeEventListener('contextmenu', preventTextSelection)
+      document.removeEventListener('selectstart', preventTextSelection, true)
+      document.removeEventListener('contextmenu', preventTextSelection, true)
+      document.removeEventListener('selectionchange', clearNonEditableSelection)
       document.removeEventListener('touchstart', onTouchStart)
       document.removeEventListener('touchmove', onTouchMove)
       document.removeEventListener('touchend', onTouchEnd)
