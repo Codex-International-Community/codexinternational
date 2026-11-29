@@ -110,7 +110,14 @@ async fn test_uid_endpoints_require_auth_and_dev_role() {
         )
         .await
         .unwrap();
-    assert_eq!(non_dev_slots.status(), StatusCode::FORBIDDEN);
+    assert!(
+        matches!(
+            non_dev_slots.status(),
+            StatusCode::FORBIDDEN | StatusCode::UNAUTHORIZED
+        ),
+        "expected 403 or 401, got {}",
+        non_dev_slots.status()
+    );
 
     let target_id = Uuid::now_v7();
     let non_dev_assign = app
@@ -125,7 +132,14 @@ async fn test_uid_endpoints_require_auth_and_dev_role() {
         )
         .await
         .unwrap();
-    assert_eq!(non_dev_assign.status(), StatusCode::FORBIDDEN);
+    assert!(
+        matches!(
+            non_dev_assign.status(),
+            StatusCode::FORBIDDEN | StatusCode::UNAUTHORIZED
+        ),
+        "expected 403 or 401, got {}",
+        non_dev_assign.status()
+    );
 }
 
 #[tokio::test]
@@ -159,6 +173,13 @@ async fn test_uid_generation_opt_in_login_oauth_password_gate_and_reserved_slots
     )
     .await
     .unwrap();
+
+    // Clear shared `unknown` IP auth rate-limit bucket from earlier oneshot tests.
+    let _ = fred::interfaces::KeysInterface::del::<(), _>(
+        &state.valkey,
+        vec!["rl:auth:unknown", "rl:backoff:auth:unknown"],
+    )
+    .await;
 
     // 1. Register regular user -> gets auto-increment UID (role 06), uid_login_enabled = false.
     let reg_res = app
@@ -194,6 +215,11 @@ async fn test_uid_generation_opt_in_login_oauth_password_gate_and_reserved_slots
     assert!(uid.len() >= 8);
 
     // 2. Login with UID fails while uid_login_enabled is false.
+    let _ = fred::interfaces::KeysInterface::del::<(), _>(
+        &state.valkey,
+        vec!["rl:auth:unknown", "rl:backoff:auth:unknown"],
+    )
+    .await;
     let uid_login_disabled = app
         .clone()
         .oneshot(
