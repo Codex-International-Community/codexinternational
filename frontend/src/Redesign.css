@@ -3740,3 +3740,163 @@ dialog.modal {
     transition-duration: .01ms !important;
   }
 }
+
+
+/* Compact Discord-like Threads composer — mobile only. */
+@media (max-width: 767px) {
+  .view-social .social-composer {
+    bottom: calc(60px + env(safe-area-inset-bottom, 0px));
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    padding: 8px 9px;
+    border-radius: 15px 15px 0 0;
+    border-bottom: 0;
+    box-shadow: 0 -5px 22px rgba(0, 0, 0, .22);
+    transition: bottom 280ms cubic-bezier(.22, .75, .25, 1), box-shadow 220ms ease;
+  }
+
+  .view-social .social-compose-main {
+    display: flex;
+    align-items: center;
+    flex: 1;
+    min-width: 0;
+    gap: 9px;
+  }
+
+  .view-social .social-compose-main > .avatar {
+    flex: 0 0 34px;
+    width: 34px;
+    height: 34px;
+  }
+
+  .view-social .social-compose-body {
+    display: flex;
+    align-items: center;
+    flex: 1;
+    min-width: 0;
+    gap: 7px;
+  }
+
+  .view-social .social-compose-body > label,
+  .view-social .social-compose-body > .social-compose-footer {
+    display: none;
+  }
+
+  .view-social .social-compose-body textarea {
+    flex: 1;
+    width: 100%;
+    min-width: 0;
+    min-height: 38px;
+    max-height: 88px;
+    padding: 9px 11px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: var(--surface2);
+    color: var(--text);
+    font-size: 15px;
+    line-height: 1.35;
+    resize: none;
+  }
+
+  .view-social .social-compose-mobile-actions {
+    display: flex;
+    flex: 0 0 auto;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .view-social .social-compose-plus-btn,
+  .view-social .social-compose-mobile-send {
+    display: grid;
+    flex: 0 0 38px;
+    width: 38px;
+    height: 38px;
+    place-items: center;
+    padding: 0;
+    border: 1px solid var(--line);
+    border-radius: 50%;
+    background: var(--surface2);
+    color: var(--text);
+  }
+
+  .view-social .social-compose-plus-btn.active {
+    border-color: var(--accent-border);
+    background: var(--accent-bg);
+    color: var(--accent);
+    transform: rotate(45deg);
+  }
+
+  .view-social .social-compose-mobile-send {
+    border-color: var(--accent-solid);
+    background: var(--accent-solid);
+    color: #fff;
+  }
+
+  .view-social .social-compose-mobile-send:disabled {
+    opacity: .45;
+  }
+
+  .view-social .social-compose-picker-menu {
+    position: absolute;
+    z-index: 45;
+    right: 53px;
+    bottom: calc(100% + 10px);
+    display: flex;
+    gap: 10px;
+    padding: 10px;
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    background: var(--surface);
+    box-shadow: 0 12px 32px rgba(0, 0, 0, .38);
+    animation: social-picker-pop .16s ease-out;
+  }
+
+  .view-social .social-compose-picker-option {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 5px;
+    width: 62px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--text);
+  }
+
+  .view-social .social-compose-picker-option > span {
+    display: grid;
+    width: 46px;
+    height: 46px;
+    place-items: center;
+    border: 1px solid var(--line);
+    border-radius: 50%;
+    background: var(--surface2);
+    color: var(--accent);
+    font-size: 13px;
+    font-weight: 800;
+  }
+
+  .view-social .social-compose-picker-option small {
+    color: var(--muted);
+    font-size: 11px;
+  }
+
+  .view-social .social-composer .sticker-picker {
+    position: absolute;
+    z-index: 50;
+    right: 8px;
+    bottom: calc(100% + 10px);
+    width: min(340px, calc(100vw - 28px));
+    max-height: min(55dvh, 420px);
+  }
+
+  .view-social .social-compose-footer {
+    display: none;
+  }
+}
+
+@keyframes social-picker-pop {
+  from { opacity: 0; transform: translateY(7px) scale(.96); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
