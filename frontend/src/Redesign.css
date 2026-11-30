@@ -3933,8 +3933,9 @@ dialog.modal {
 
 /* Keep the mobile composer flush with the 62px navigation dock. */
 @media (max-width: 767px) {
+  /* The mobile workspace viewport ends 20px above the dock's visual top. */
   .view-social .social-composer {
-    bottom: 62px;
+    bottom: -20px;
   }
 
   .view-social .workspace:has(.social-layout[data-mobile-nav-hidden="true"]) .social-composer {
@@ -3987,7 +3988,7 @@ dialog.modal {
 
 @media (max-width: 767px) {
   .view-social .social-composer--reply {
-    bottom: 62px;
+    bottom: -20px;
     border-top: 2px solid var(--accent-solid);
   }
 
