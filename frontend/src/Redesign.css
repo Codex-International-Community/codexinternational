@@ -3755,6 +3755,10 @@ dialog.modal {
   min-width: 0;
 }
 
+.view-social .social-compose-content {
+  min-width: 0;
+}
+
 .view-social .social-compose-mobile-actions {
   display: none;
 }
@@ -3795,13 +3799,21 @@ dialog.modal {
     gap: 7px;
   }
 
-  .view-social .social-compose-body > label,
+  .view-social .social-compose-content {
+    flex: 1;
+    min-width: 0;
+  }
+
   .view-social .social-compose-body > .social-compose-footer {
     display: none;
   }
 
-  .view-social .social-compose-body textarea {
-    flex: 1;
+  .view-social .social-compose-content > label {
+    display: none;
+  }
+
+  .view-social .social-compose-content textarea {
+    display: block;
     width: 100%;
     min-width: 0;
     min-height: 38px;
