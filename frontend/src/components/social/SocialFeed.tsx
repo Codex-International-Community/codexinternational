@@ -1,7 +1,7 @@
-import { useMemo, useState, type FormEvent, type RefObject } from 'react'
+import { useMemo, useRef, useState, type FormEvent, type RefObject } from 'react'
 import { extractHashtags } from '../common/TaggedText'
 import type { MentionCandidate } from '../common/TagAutocomplete'
-import { SocialComposer, type SocialPublishPayload } from './SocialComposer'
+import { SocialComposer, type SocialPublishPayload, type SocialReplyPayload } from './SocialComposer'
 import { SocialPostCard, type ReplySubmitPayload } from './SocialPostCard'
 import type { User } from '../../types/chat'
 import type { SocialPost, SocialTab } from '../../types/social'
@@ -15,6 +15,7 @@ const tabs: { id: SocialTab; label: string }[] = [
 
 interface SocialFeedProps {
   currentUser: User
+  onOpenProfile: (userId: string) => void
   currentUsername: string
   posts: SocialPost[]
   socialTab: SocialTab
@@ -45,6 +46,7 @@ interface SocialFeedProps {
 
 export function SocialFeed({
   currentUser,
+  onOpenProfile,
   currentUsername,
   posts,
   socialTab,
@@ -76,6 +78,25 @@ export function SocialFeed({
   const [replyTarget, setReplyTarget] = useState<{ id: string; handle: string } | null>(null)
   const [replyDraft, setReplyDraft] = useState('')
   const [activeTagFilter, setActiveTagFilter] = useState<string | null>(null)
+  const [mobileNavHidden, setMobileNavHidden] = useState(false)
+  const scrollContainerRef = useRef<HTMLDivElement | null>(null)
+  const lastScrollTopRef = useRef(0)
+  const dragStartXRef = useRef<number | null>(null)
+
+  const handleFeedScroll = () => {
+    const nextTop = scrollContainerRef.current?.scrollTop ?? 0
+    const delta = nextTop - lastScrollTopRef.current
+
+    if (nextTop < 24) {
+      setMobileNavHidden(false)
+    } else if (delta > 5) {
+      setMobileNavHidden(true)
+    } else if (delta < -5) {
+      setMobileNavHidden(false)
+    }
+
+    lastScrollTopRef.current = nextTop
+  }
 
   const hashtags = useMemo(() => extractHashtags(posts), [posts])
 
@@ -143,13 +164,13 @@ export function SocialFeed({
     }
     setReplyForId(id)
     setReplyTarget(target)
-    setReplyDraft('')
+    setReplyDraft(`@${target?.handle ?? posts.find((post) => post.id === id)?.handle ?? ''} `)
   }
 
   const handleSubmitReply = (
     e: FormEvent,
     id: string,
-    payload: ReplySubmitPayload,
+    payload: SocialReplyPayload,
     resetMedia: () => void,
   ) => {
     e.preventDefault()
@@ -163,7 +184,36 @@ export function SocialFeed({
   }
 
   return (
-    <div className="social-layout">
+    <div
+      className="social-layout"
+      ref={scrollContainerRef}
+      onScroll={handleFeedScroll}
+      data-mobile-nav-hidden={mobileNavHidden ? 'true' : 'false'}
+      data-reply-open={replyForId ? 'true' : 'false'}
+    >
+      {mobileNavHidden && !focusedPostId && (
+        <button
+          type="button"
+          className="social-nav-edge-handle"
+          aria-label="Show bottom navigation"
+          onClick={() => setMobileNavHidden(false)}
+          onPointerDown={(event) => {
+            dragStartXRef.current = event.clientX
+            event.currentTarget.setPointerCapture(event.pointerId)
+          }}
+          onPointerUp={(event) => {
+            if (
+              dragStartXRef.current !== null &&
+              event.clientX - dragStartXRef.current > 24
+            ) {
+              setMobileNavHidden(false)
+            }
+            dragStartXRef.current = null
+          }}
+        >
+          <span />
+        </button>
+      )}
       <div className="social-feed-column">
         <div className="social-heading">
           <div>
@@ -181,9 +231,15 @@ export function SocialFeed({
         {!focusedPostId && !readOnly && <SocialComposer
           currentUser={currentUser}
           inputRef={composerRef}
-          draft={draft}
-          onChange={onDraftChange}
+          draft={replyForId ? replyDraft : draft}
+          onChange={replyForId ? setReplyDraft : onDraftChange}
           onSubmit={onPublish}
+          onSubmitReply={handleSubmitReply}
+          replyMode={replyForId ? {
+            postId: replyForId,
+            parentReplyId: replyTarget?.id ?? null,
+            handle: replyTarget?.handle ?? posts.find((post) => post.id === replyForId)?.handle ?? '',
+          } : undefined}
           onNotify={onNotify}
           mentionCandidates={mentionCandidates}
           hashtags={hashtags}
@@ -232,6 +288,7 @@ export function SocialFeed({
             <SocialPostCard
               key={post.id}
               currentUser={currentUser}
+              onOpenProfile={onOpenProfile}
               currentUsername={currentUsername}
               post={post}
               isFollowed={followedHandles.includes(post.handle)}
