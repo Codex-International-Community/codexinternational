@@ -3717,7 +3717,7 @@ dialog.modal {
 
   .view-social .workspace:has(.social-layout[data-mobile-nav-hidden="true"]) .mobile-tabs {
     opacity: 0;
-    transform: translate3d(0, 110%, 0);
+    transform: translate3d(0, 100%, 0);
     pointer-events: none;
   }
 
@@ -3928,4 +3928,51 @@ dialog.modal {
 @keyframes social-picker-pop {
   from { opacity: 0; transform: translateY(7px) scale(.96); }
   to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+
+/* Keep the mobile composer flush with the navigation dock during both transitions. */
+@media (max-width: 767px) {
+  .view-social .social-composer {
+    bottom: calc(62px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .view-social .workspace:has(.social-layout[data-mobile-nav-hidden="true"]) .social-composer {
+    bottom: env(safe-area-inset-bottom, 0px);
+  }
+
+  .view-social .workspace:has(.social-layout[data-mobile-nav-hidden="true"]) .mobile-tabs {
+    transform: translate3d(0, 100%, 0);
+  }
+
+  .view-social .social-reply-composer-wrap {
+    position: fixed;
+    z-index: 100;
+    right: 10px;
+    bottom: env(safe-area-inset-bottom, 0px);
+    left: 10px;
+    width: auto;
+    max-width: 692px;
+    margin: 0 auto;
+    padding: 7px;
+    border: 1px solid var(--line);
+    border-radius: 16px 16px 0 0;
+    background: var(--surface);
+    box-shadow: 0 -8px 28px rgba(0, 0, 0, .34);
+  }
+
+  .view-social .social-reply-form {
+    gap: 7px;
+    margin: 0;
+    padding: 5px 6px;
+    border: 0;
+    border-radius: 12px;
+    background: transparent;
+  }
+
+  .view-social .social-reply-form textarea {
+    min-height: 38px;
+    max-height: 96px;
+    font-size: 16px;
+  }
 }
