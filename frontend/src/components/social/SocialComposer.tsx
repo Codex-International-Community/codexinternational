@@ -89,6 +89,7 @@ export function SocialComposer({
       <div className="social-compose-main">
         <Avatar user={currentUser} size="large" />
         <div className="social-compose-body">
+        <div className="social-compose-content">
         <label htmlFor={textareaId} className="visually-hidden">
           Start a thread
         </label>
@@ -196,6 +197,7 @@ export function SocialComposer({
             onNotify={onNotify}
           />
         )}
+        </div>
 
         <div className="social-compose-mobile-actions">
           <button
