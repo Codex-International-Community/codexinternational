@@ -285,7 +285,7 @@ export function SocialPostCard({
     )
   }
 
-  const replyTextContent = replyDraft.replace(/^@\\S+\\s*/, '').trim()
+  const replyTextContent = replyDraft.replace(/^@\S+\s*/, '').trim()
   const canSubmitReply = Boolean(replyTextContent || replyMediaUrl || replySticker)
 
   return (
