@@ -1278,6 +1278,58 @@ dialog.modal {
   scroll-margin-top: 65px;
 }
 
+.social-profile-avatar-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+
+.social-profile-avatar-button:focus-visible,
+.social-profile-name-button:focus-visible {
+  outline: 2px solid var(--accent-solid);
+  outline-offset: 3px;
+}
+
+.social-profile-name-button {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-weight: 800;
+  text-align: left;
+  cursor: pointer;
+}
+
+.social-profile-name-button:hover {
+  color: var(--accent);
+}
+
+.social-post-meta .social-profile-name-button {
+  font-size: 0.9375rem;
+}
+
+.social-reply-author-trigger {
+  flex: 0 0 auto;
+}
+
+.social-reply-avatar .social-profile-avatar-button {
+  width: 22px;
+  height: 22px;
+}
+
+.social-profile-avatar-button:hover {
+  opacity: .82;
+}
+
 .social-post-avatar {
   padding-top: 2px;
 }
@@ -1750,6 +1802,9 @@ dialog.modal {
 }
 
 @media (max-width: 767px) {
+  :root {
+    --mobile-tabs-dock-height: calc(62px + env(safe-area-inset-bottom, 0px));
+  }
   .app-shell {
     grid-template-columns: 0 minmax(0, 1fr);
   }
@@ -1771,7 +1826,7 @@ dialog.modal {
     transform: translateX(0);
   }
   .workspace {
-    grid-template-rows: 56px minmax(0, 1fr) 62px;
+    grid-template-rows: 56px minmax(0, 1fr) var(--mobile-tabs-dock-height, 62px);
   }
   .topbar {
     padding: 0 13px;
@@ -1827,7 +1882,7 @@ dialog.modal {
     z-index: 70;
     top: 56px;
     right: 0;
-    bottom: 62px;
+    bottom: var(--mobile-tabs-dock-height, 62px);
     width: min(270px, 82vw);
     display: none;
     box-shadow: -16px 0 45px #0007;
@@ -1843,7 +1898,9 @@ dialog.modal {
   .mobile-tabs {
     display: grid;
     grid-template-columns: repeat(5, minmax(0, 1fr));
-    height: 62px;
+    --mobile-tabs-dock-height: calc(62px + env(safe-area-inset-bottom, 0px));
+    box-sizing: border-box;
+    height: var(--mobile-tabs-dock-height);
     padding: 5px 3px max(5px, env(safe-area-inset-bottom));
   }
   .mobile-tabs button {
@@ -1857,7 +1914,7 @@ dialog.modal {
     font-size: 1.1875rem;
   }
   .view-social .workspace {
-    grid-template-rows: 56px minmax(0, 1fr) 62px;
+    grid-template-rows: 56px minmax(0, 1fr) var(--mobile-tabs-dock-height, 62px);
   }
   .view-social .workspace-body {
     grid-template-columns: minmax(0, 1fr);
@@ -3553,5 +3610,486 @@ dialog.modal {
   .member-profile-content {
     gap: 1rem;
     padding: 1rem 1rem max(1.25rem, env(safe-area-inset-bottom));
+  }
+}
+
+
+/* Threads mobile feed: fixed navigation dock and composer share one stable viewport edge. */
+@media (max-width: 767px) {
+  .view-social .workspace {
+    /* Inline-size containment creates a containing block for fixed descendants.
+       Disable it so the composer and dock stay anchored to the phone viewport. */
+    container-type: normal;
+    container-name: none;
+    height: 100dvh;
+    grid-template-rows: 56px minmax(0, 1fr) 0;
+  }
+
+  .view-social .mobile-tabs {
+    position: fixed;
+    z-index: 35;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    width: 100%;
+    transition:
+      transform 280ms cubic-bezier(.22, .75, .25, 1),
+      opacity 200ms ease;
+    will-change: transform, opacity;
+  }
+
+  .view-social .social-layout {
+    padding-bottom: 0;
+    scroll-padding-bottom: 190px;
+  }
+
+  .view-social .social-heading {
+    display: none;
+  }
+
+  .view-social .social-feed-column {
+    padding: 10px 14px 190px;
+  }
+
+  .view-social .social-composer {
+    position: fixed;
+    z-index: 36;
+    left: 50%;
+    bottom: var(--mobile-tabs-dock-height, 62px);
+    width: min(calc(100vw - 20px), 692px);
+    max-height: min(34dvh, 260px);
+    margin: 0;
+    padding: 10px 11px 9px;
+    border-radius: 14px 14px 14px 5px;
+    background-color: var(--surface, #18181B) !important;
+    background-image: none;
+    opacity: 1;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    border: 1px solid var(--line);
+    box-shadow: 0 8px 28px rgba(0, 0, 0, .38);
+    transform: translateX(-50%);
+    transition:
+      bottom 280ms cubic-bezier(.22, .75, .25, 1),
+      box-shadow 220ms ease;
+  }
+
+  .view-social .social-composer > .avatar {
+    width: 34px;
+    height: 34px;
+  }
+
+  .view-social .social-compose-body textarea {
+    min-height: 48px;
+    max-height: 90px;
+    padding-bottom: 6px;
+    resize: none;
+  }
+
+  .view-social .social-compose-footer {
+    gap: 8px;
+    padding-top: 8px;
+  }
+
+  .view-social .social-compose-tools {
+    min-width: 0;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .view-social .social-compose-footer button {
+    flex: 0 0 auto;
+    height: 34px;
+    padding-inline: 11px;
+  }
+
+  .view-social .social-feed-tabs {
+    margin-top: 2px;
+    top: 0;
+  }
+
+  .view-social .social-nav-edge-handle {
+    position: fixed;
+    z-index: 90;
+    top: max(18%, env(safe-area-inset-top, 0px) + 72px);
+    left: 0;
+    display: grid;
+    place-items: center;
+    width: 30px;
+    height: 64px;
+    padding: 0;
+    border: 0;
+    border-radius: 0 12px 12px 0;
+    background: transparent;
+    touch-action: pan-y;
+    cursor: grab;
+  }
+
+  .view-social .social-nav-edge-handle span {
+    display: block;
+    width: 4px;
+    height: 34px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, .88);
+    box-shadow: 0 0 10px rgba(255, 255, 255, .18);
+  }
+
+  .view-social .workspace:has(.social-layout[data-mobile-nav-hidden="true"]) .mobile-tabs {
+    opacity: 0;
+    transform: translate3d(0, 100%, 0);
+    pointer-events: none;
+  }
+
+  .view-social .workspace:has(.social-layout[data-mobile-nav-hidden="true"]) .social-composer {
+    bottom: 0;
+  }
+
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .view-social .workspace,
+  .view-social .mobile-tabs,
+  .view-social .social-composer {
+    transition-duration: .01ms !important;
+  }
+}
+
+
+/* Keep the existing desktop composer layout while grouping its mobile controls. */
+.view-social .social-compose-main {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  gap: 13px;
+}
+
+.view-social .social-compose-body {
+  flex: 1;
+  min-width: 0;
+}
+
+.view-social .social-compose-content {
+  min-width: 0;
+}
+
+.view-social .social-compose-mobile-actions {
+  display: none;
+}
+
+/* Compact Discord-like Threads composer — mobile only. */
+@media (max-width: 767px) {
+  .view-social .social-composer {
+    bottom: var(--mobile-tabs-dock-height, 62px);
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    padding: 8px 9px;
+    border-radius: 15px 15px 0 0;
+    border-bottom: 0;
+    box-shadow: 0 -5px 22px rgba(0, 0, 0, .22);
+    transition: bottom 280ms cubic-bezier(.22, .75, .25, 1), box-shadow 220ms ease;
+  }
+
+  .view-social .social-compose-main {
+    display: flex;
+    align-items: center;
+    flex: 1;
+    min-width: 0;
+    gap: 9px;
+  }
+
+  .view-social .social-compose-main > .avatar {
+    flex: 0 0 34px;
+    width: 34px;
+    height: 34px;
+  }
+
+  .view-social .social-compose-body {
+    display: flex;
+    align-items: center;
+    flex: 1;
+    min-width: 0;
+    gap: 7px;
+  }
+
+  .view-social .social-compose-content {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .view-social .social-compose-body > .social-compose-footer {
+    display: none;
+  }
+
+  .view-social .social-compose-content > label {
+    display: none;
+  }
+
+  .view-social .social-compose-content textarea {
+    display: block;
+    width: 100%;
+    min-width: 0;
+    min-height: 38px;
+    max-height: 88px;
+    padding: 9px 11px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: var(--surface2);
+    color: var(--text);
+    font-size: 15px;
+    line-height: 1.35;
+    resize: none;
+  }
+
+  .view-social .social-compose-mobile-actions {
+    display: flex;
+    flex: 0 0 auto;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .view-social .social-compose-plus-btn,
+  .view-social .social-compose-mobile-send {
+    display: grid;
+    flex: 0 0 38px;
+    width: 38px;
+    height: 38px;
+    place-items: center;
+    padding: 0;
+    border: 1px solid var(--line);
+    border-radius: 50%;
+    background: var(--surface2);
+    color: var(--text);
+  }
+
+  .view-social .social-compose-plus-btn.active {
+    border-color: var(--accent-border);
+    background: var(--accent-bg);
+    color: var(--accent);
+    transform: rotate(45deg);
+  }
+
+  .view-social .social-compose-mobile-send {
+    border-color: var(--accent-solid);
+    background: var(--accent-solid);
+    color: #fff;
+  }
+
+  .view-social .social-compose-mobile-send:disabled {
+    opacity: .45;
+  }
+
+  .view-social .social-compose-picker-menu {
+    position: absolute;
+    z-index: 45;
+    right: 53px;
+    bottom: calc(100% + 10px);
+    display: flex;
+    gap: 10px;
+    padding: 10px;
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    background: var(--surface);
+    box-shadow: 0 12px 32px rgba(0, 0, 0, .38);
+    animation: social-picker-pop .16s ease-out;
+  }
+
+  .view-social .social-compose-picker-option {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 5px;
+    width: 62px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--text);
+  }
+
+  .view-social .social-compose-picker-option > span {
+    display: grid;
+    width: 46px;
+    height: 46px;
+    place-items: center;
+    border: 1px solid var(--line);
+    border-radius: 50%;
+    background: var(--surface2);
+    color: var(--accent);
+    font-size: 13px;
+    font-weight: 800;
+  }
+
+  .view-social .social-compose-picker-option small {
+    color: var(--muted);
+    font-size: 11px;
+  }
+
+  .view-social .social-composer .sticker-picker {
+    position: absolute;
+    z-index: 50;
+    right: 8px;
+    bottom: calc(100% + 10px);
+    width: min(340px, calc(100vw - 28px));
+    max-height: min(55dvh, 420px);
+  }
+
+  .view-social .social-compose-footer {
+    display: none;
+  }
+}
+
+@keyframes social-picker-pop {
+  from { opacity: 0; transform: translateY(7px) scale(.96); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+
+/* Keep the mobile composer aligned directly above the navigation dock. */
+@media (max-width: 767px) {
+  .view-social .mobile-tabs {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+    pointer-events: auto;
+  }
+
+  .view-social .workspace:has(.social-layout[data-mobile-nav-hidden="true"]) .mobile-tabs {
+    opacity: 0;
+    transform: translate3d(0, 100%, 0);
+    pointer-events: none;
+  }
+
+  .view-social .social-composer {
+    bottom: var(--mobile-tabs-dock-height, 62px);
+  }
+
+  .view-social .workspace:has(.social-layout[data-mobile-nav-hidden="true"]) .social-composer {
+    bottom: 0;
+  }
+
+  .view-social .social-composer--reply {
+    bottom: var(--mobile-tabs-dock-height, 62px);
+  }
+
+  .view-social .workspace:has(.social-layout[data-mobile-nav-hidden="true"]) .social-composer--reply {
+    bottom: 0;
+  }
+
+  .view-social .social-reply-composer-wrap {
+    position: fixed;
+    z-index: 100;
+    right: 10px;
+    bottom: 0;
+    left: 10px;
+    width: auto;
+    max-width: 692px;
+    margin: 0 auto;
+    padding: 7px;
+    border: 1px solid var(--line);
+    border-radius: 16px 16px 0 0;
+    background: var(--surface);
+    box-shadow: 0 -8px 28px rgba(0, 0, 0, .34);
+  }
+
+  .view-social .social-reply-form {
+    gap: 7px;
+    margin: 0;
+    padding: 5px 6px;
+    border: 0;
+    border-radius: 12px;
+    background: transparent;
+  }
+
+  .view-social .social-reply-form textarea {
+    min-height: 38px;
+    max-height: 96px;
+    font-size: 16px;
+  }
+}
+
+
+/* Reply uses the same fixed composer dock; only its visual state changes. */
+@media (min-width: 768px) {
+  .view-social .social-composer--reply {
+    display: none;
+  }
+}
+
+@media (max-width: 767px) {
+  .view-social .social-composer--reply {
+    bottom: var(--mobile-tabs-dock-height, 62px);
+    border-top: 2px solid var(--accent-solid);
+  }
+
+  .view-social .workspace:has(.social-layout[data-mobile-nav-hidden="true"]) .social-composer--reply {
+    bottom: 0;
+  }
+
+  .view-social .social-compose-replying {
+    display: block;
+    margin: 0 0 4px 2px;
+    color: var(--accent);
+    font-size: 11px;
+    font-weight: 650;
+  }
+
+  .view-social .social-post .social-reply-composer-wrap {
+    display: none !important;
+  }
+}
+
+
+/* Final mobile Threads dock alignment: match the regular 54px navigation row
+   and let the composer meet the viewport edges without side gutters. */
+@media (max-width: 767px) {
+  .view-social .workspace {
+    container-type: normal;
+    container-name: none;
+    height: 100dvh;
+    grid-template-rows: 56px minmax(0, 1fr) 0;
+    --mobile-tabs-dock-height: calc(54px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .view-social .mobile-tabs {
+    position: fixed;
+    z-index: 35;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    width: 100%;
+    height: var(--mobile-tabs-dock-height);
+    min-height: var(--mobile-tabs-dock-height);
+    box-sizing: border-box;
+    padding: 5px 3px max(5px, env(safe-area-inset-bottom, 0px));
+    transition:
+      transform 280ms cubic-bezier(.22, .75, .25, 1),
+      opacity 200ms ease;
+    will-change: transform, opacity;
+  }
+
+  .view-social .social-composer,
+  .view-social .social-composer--reply {
+    position: fixed;
+    right: 0;
+    bottom: var(--mobile-tabs-dock-height);
+    left: 0;
+    width: 100%;
+    max-width: none;
+    box-sizing: border-box;
+    margin: 0;
+    border-radius: 0;
+    transform: none;
+  }
+
+  .view-social .workspace:has(.social-layout[data-mobile-nav-hidden="true"]) .social-composer,
+  .view-social .workspace:has(.social-layout[data-mobile-nav-hidden="true"]) .social-composer--reply {
+    bottom: 0;
+  }
+
+  .view-social .social-reply-composer-wrap {
+    right: 0;
+    left: 0;
+    width: 100%;
+    max-width: none;
+    border-radius: 0;
   }
 }
