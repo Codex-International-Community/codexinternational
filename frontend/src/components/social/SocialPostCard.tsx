@@ -285,7 +285,8 @@ export function SocialPostCard({
     )
   }
 
-  const canSubmitReply = Boolean(replyDraft.trim() || replyMediaUrl || replySticker)
+  const replyTextContent = replyDraft.replace(/^@\\S+\\s*/, '').trim()
+  const canSubmitReply = Boolean(replyTextContent || replyMediaUrl || replySticker)
 
   return (
     <article className="social-post" id={`post-${post.id}`}>
@@ -624,7 +625,7 @@ export function SocialPostCard({
                 onKeyDown={(e) =>
                   handleEnterToSubmit(
                     e,
-                    Boolean(replyDraft.trim() || replyMediaUrl || replySticker),
+                    Boolean(replyTextContent || replyMediaUrl || replySticker),
                     () => e.currentTarget.form?.requestSubmit(),
                   )
                 }
