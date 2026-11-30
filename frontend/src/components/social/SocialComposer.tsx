@@ -1,4 +1,4 @@
-import { useId, useRef, useState, type FormEvent, type RefObject } from 'react'
+import { useEffect, useId, useRef, useState, type FormEvent, type RefObject } from 'react'
 import { uploadSocialMedia } from '../../api/social'
 import type { StickerItem } from '../../api/stickers'
 import { Icon } from '../common/Icon'
@@ -16,7 +16,7 @@ export interface SocialPublishPayload {
 
 export interface SocialReplyPayload extends SocialPublishPayload {
   text: string
-  parentReplyId: string | null
+  parentReplyId?: string | null
 }
 
 interface SocialReplyMode {
@@ -96,6 +96,10 @@ export function SocialComposer({
 
   const replyText = draft.replace(/^@\\S+\\s*/, '').trim()
   const hasContent = Boolean((replyMode ? replyText : draft.trim()) || mediaUrl || selectedSticker)
+
+  useEffect(() => {
+    if (replyMode) inputRef.current?.focus()
+  }, [replyMode?.postId, replyMode?.parentReplyId, inputRef])
 
   return (
     <form
