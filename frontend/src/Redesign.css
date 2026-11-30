@@ -1802,6 +1802,9 @@ dialog.modal {
 }
 
 @media (max-width: 767px) {
+  :root {
+    --mobile-tabs-dock-height: calc(62px + env(safe-area-inset-bottom, 0px));
+  }
   .app-shell {
     grid-template-columns: 0 minmax(0, 1fr);
   }
