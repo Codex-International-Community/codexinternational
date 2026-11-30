@@ -164,7 +164,7 @@ export function SocialFeed({
     }
     setReplyForId(id)
     setReplyTarget(target)
-    setReplyDraft('')
+    setReplyDraft(`@${target?.handle ?? posts.find((post) => post.id === id)?.handle ?? ''} `)
   }
 
   const handleSubmitReply = (
