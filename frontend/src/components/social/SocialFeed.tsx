@@ -1,4 +1,4 @@
-import { useMemo, useState, type FormEvent, type RefObject } from 'react'
+import { useMemo, useRef, useState, type FormEvent, type RefObject } from 'react'
 import { extractHashtags } from '../common/TaggedText'
 import type { MentionCandidate } from '../common/TagAutocomplete'
 import { SocialComposer, type SocialPublishPayload } from './SocialComposer'
@@ -78,6 +78,25 @@ export function SocialFeed({
   const [replyTarget, setReplyTarget] = useState<{ id: string; handle: string } | null>(null)
   const [replyDraft, setReplyDraft] = useState('')
   const [activeTagFilter, setActiveTagFilter] = useState<string | null>(null)
+  const [mobileNavHidden, setMobileNavHidden] = useState(false)
+  const scrollContainerRef = useRef<HTMLDivElement | null>(null)
+  const lastScrollTopRef = useRef(0)
+  const dragStartXRef = useRef<number | null>(null)
+
+  const handleFeedScroll = () => {
+    const nextTop = scrollContainerRef.current?.scrollTop ?? 0
+    const delta = nextTop - lastScrollTopRef.current
+
+    if (nextTop < 24) {
+      setMobileNavHidden(false)
+    } else if (delta > 5) {
+      setMobileNavHidden(true)
+    } else if (delta < -5) {
+      setMobileNavHidden(false)
+    }
+
+    lastScrollTopRef.current = nextTop
+  }
 
   const hashtags = useMemo(() => extractHashtags(posts), [posts])
 
@@ -165,7 +184,35 @@ export function SocialFeed({
   }
 
   return (
-    <div className="social-layout">
+    <div
+      className="social-layout"
+      ref={scrollContainerRef}
+      onScroll={handleFeedScroll}
+      data-mobile-nav-hidden={mobileNavHidden ? 'true' : 'false'}
+    >
+      {mobileNavHidden && !focusedPostId && (
+        <button
+          type="button"
+          className="social-nav-edge-handle"
+          aria-label="Show bottom navigation"
+          onClick={() => setMobileNavHidden(false)}
+          onPointerDown={(event) => {
+            dragStartXRef.current = event.clientX
+            event.currentTarget.setPointerCapture(event.pointerId)
+          }}
+          onPointerUp={(event) => {
+            if (
+              dragStartXRef.current !== null &&
+              event.clientX - dragStartXRef.current > 24
+            ) {
+              setMobileNavHidden(false)
+            }
+            dragStartXRef.current = null
+          }}
+        >
+          <span />
+        </button>
+      )}
       <div className="social-feed-column">
         <div className="social-heading">
           <div>
