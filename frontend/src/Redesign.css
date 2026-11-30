@@ -3934,8 +3934,8 @@ dialog.modal {
 /* Keep the mobile composer aligned directly above the navigation dock. */
 @media (max-width: 767px) {
   .view-social .workspace:has(.social-layout[data-mobile-nav-hidden="true"]) {
-    /* Keep the dock's grid row so its show/hide transition remains reversible. */
-    grid-template-rows: 56px minmax(0, 1fr) 62px;
+    /* Collapse the dock row completely; the composer occupies its space. */
+    grid-template-rows: 56px minmax(0, 1fr) 0;
   }
 
   .view-social .mobile-tabs {
