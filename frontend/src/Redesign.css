@@ -3766,7 +3766,7 @@ dialog.modal {
 /* Compact Discord-like Threads composer — mobile only. */
 @media (max-width: 767px) {
   .view-social .social-composer {
-    bottom: calc(60px + env(safe-area-inset-bottom, 0px));
+    bottom: 62px;
     display: flex;
     align-items: center;
     gap: 9px;
