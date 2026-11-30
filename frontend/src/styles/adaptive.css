@@ -2374,32 +2374,6 @@ dialog.bot-reveal-modal {
   }
 }
 
-/* Navbar destinations use a restrained horizontal slide instead. */
-.app-shell.page-transition-slide .workspace-body {
-  animation: workspace-slide-in .34s cubic-bezier(.22, 1, .36, 1) both;
-}
-
-.app-shell.page-transition-slide .topbar {
-  animation: topbar-slide-in .3s cubic-bezier(.22, 1, .36, 1) both;
-}
-
-@keyframes workspace-slide-in {
-  from { opacity: .72; transform: translateX(24px); }
-  to { opacity: 1; transform: translateX(0); }
-}
-
-@keyframes topbar-slide-in {
-  from { opacity: .8; transform: translateX(12px); }
-  to { opacity: 1; transform: translateX(0); }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .app-shell.page-transition-slide .workspace-body,
-  .app-shell.page-transition-slide .topbar {
-    animation: none !important;
-  }
-}
-
 /* Desktop directory views retain the standard navigation rail and sidebar. */
 @media (min-width: 768px) {
   .app-shell.view-channels,
@@ -2443,36 +2417,6 @@ dialog.bot-reveal-modal {
   .app-shell.view-people > .server-rail,
   .app-shell.view-people > .channel-sidebar {
     display: none !important;
-  }
-}
-
-/* Direction-aware navbar slides: forward enters from the right, back from the left. */
-.app-shell.page-transition-slide-forward .workspace-body,
-.app-shell.page-transition-slide-forward .topbar {
-  animation: nav-slide-forward .38s cubic-bezier(.22, 1, .36, 1) both;
-}
-
-.app-shell.page-transition-slide-backward .workspace-body,
-.app-shell.page-transition-slide-backward .topbar {
-  animation: nav-slide-backward .38s cubic-bezier(.22, 1, .36, 1) both;
-}
-
-@keyframes nav-slide-forward {
-  from { opacity: .72; transform: translate3d(34px, 0, 0); }
-  to { opacity: 1; transform: translate3d(0, 0, 0); }
-}
-
-@keyframes nav-slide-backward {
-  from { opacity: .72; transform: translate3d(-34px, 0, 0); }
-  to { opacity: 1; transform: translate3d(0, 0, 0); }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .app-shell.page-transition-slide-forward .workspace-body,
-  .app-shell.page-transition-slide-forward .topbar,
-  .app-shell.page-transition-slide-backward .workspace-body,
-  .app-shell.page-transition-slide-backward .topbar {
-    animation: none !important;
   }
 }
 
@@ -2578,40 +2522,30 @@ dialog.bot-reveal-modal {
   }
 }
 
-/* Navigation slide: slower, directional, and with a softer landing. */
-.app-shell.page-transition-slide-forward .workspace-body,
-.app-shell.page-transition-slide-forward .topbar {
-  animation: x1-nav-forward .56s cubic-bezier(.22, 1, .36, 1) both;
-  will-change: transform, opacity;
+/* Animate only the active page panel. Never transform the whole workspace:
+   this avoids stale composited layers when mobile navigation is tapped rapidly. */
+.app-shell.page-transition-slide-forward .chat-panel {
+  animation: nav-panel-forward .22s ease-out both;
 }
 
-.app-shell.page-transition-slide-backward .workspace-body,
-.app-shell.page-transition-slide-backward .topbar {
-  animation: x1-nav-backward .56s cubic-bezier(.22, 1, .36, 1) both;
-  will-change: transform, opacity;
+.app-shell.page-transition-slide-backward .chat-panel {
+  animation: nav-panel-backward .22s ease-out both;
 }
 
-@keyframes x1-nav-forward {
-  0% { opacity: .68; transform: translate3d(52px, 0, 0); }
-  72% { opacity: 1; transform: translate3d(-3px, 0, 0); }
-  100% { opacity: 1; transform: translate3d(0, 0, 0); }
+@keyframes nav-panel-forward {
+  from { opacity: .82; transform: translateX(12px); }
+  to { opacity: 1; transform: translateX(0); }
 }
 
-@keyframes x1-nav-backward {
-  0% { opacity: .68; transform: translate3d(-52px, 0, 0); }
-  72% { opacity: 1; transform: translate3d(3px, 0, 0); }
-  100% { opacity: 1; transform: translate3d(0, 0, 0); }
+@keyframes nav-panel-backward {
+  from { opacity: .82; transform: translateX(-12px); }
+  to { opacity: 1; transform: translateX(0); }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .app-shell.page-transition-slide-forward .workspace-body,
-  .app-shell.page-transition-slide-forward .topbar,
-  .app-shell.page-transition-slide-backward .workspace-body,
-  .app-shell.page-transition-slide-backward .topbar,
-  .app-shell.view-discover > .server-rail,
-  .app-shell.view-discover > .channel-sidebar {
+  .app-shell.page-transition-slide-forward .chat-panel,
+  .app-shell.page-transition-slide-backward .chat-panel {
     animation: none !important;
-    transition: none !important;
   }
 }
 
@@ -5883,6 +5817,12 @@ button.text-tag:hover {
   color: var(--muted);
 }
 
+/* Settings navigation controls are mobile-only. */
+.settings-nav-mobile-header,
+.settings-mobile-back {
+  display: none;
+}
+
 /* Settings Modal (2-column desktop, stacked mobile) */
 .settings-modal {
   width: min(880px, 95vw);
@@ -6289,53 +6229,135 @@ button.text-tag:hover {
 
   .settings-modal {
     width: 100vw;
-    height: 94vh;
-    max-height: 94vh;
-    border-radius: 16px 16px 0 0;
-    grid-template-columns: 1fr;
-    grid-template-rows: auto 1fr;
+    height: 100dvh;
+    max-height: 100dvh;
+    border-radius: 0;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
+    overflow: hidden;
   }
 
   .settings-nav {
-    border-right: 0;
-    border-bottom: 1px solid var(--line);
-    padding: 10px 12px;
-    gap: 8px;
+    display: flex;
+    min-height: 0;
+    overflow: hidden;
+    border: 0;
+    padding: max(12px, env(safe-area-inset-top)) 16px max(12px, env(safe-area-inset-bottom));
+    gap: 12px;
   }
 
-  .settings-nav-user,
-  .settings-nav-heading,
-  .settings-nav-footer {
+  .settings-modal.mobile-nav-open .settings-pane {
     display: none;
   }
 
+  .settings-modal.mobile-pane-open .settings-nav {
+    display: none;
+  }
+
+  .settings-nav-mobile-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex: 0 0 auto;
+    min-height: 48px;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .settings-nav-mobile-header h2 {
+    margin: 0;
+    font-size: 19px;
+    font-weight: 750;
+  }
+
+  .settings-nav-user {
+    display: flex;
+    flex: 0 0 auto;
+  }
+
+  .settings-nav-search {
+    flex: 0 0 auto;
+    min-height: 42px;
+  }
+
   .settings-nav-groups {
-    flex-direction: row;
-    overflow-x: auto;
-    gap: 6px;
-    padding-bottom: 2px;
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-x: hidden;
+    overflow-y: auto;
+    flex-direction: column;
+    gap: 14px;
+    padding: 2px 0 10px;
   }
 
   .settings-nav-group {
-    flex-direction: row;
-    gap: 6px;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .settings-nav-heading {
+    display: block;
+    padding: 5px 8px;
   }
 
   .settings-nav-item {
-    width: auto;
-    min-height: 44px;
-    white-space: nowrap;
-    padding: 8px 12px;
+    width: 100%;
+    min-height: 46px;
+    white-space: normal;
+    padding: 10px 12px;
     background: var(--surface);
     border: 1px solid var(--line);
+    font-size: 14px;
+  }
+
+  .settings-nav-footer {
+    display: block;
+    flex: 0 0 auto;
+    padding-top: 10px;
+    padding-bottom: max(0px, env(safe-area-inset-bottom));
+  }
+
+  .settings-nav-logout {
+    min-height: 46px;
+    padding: 10px 12px;
+  }
+
+  .settings-pane {
+    min-height: 0;
+    overflow: hidden;
   }
 
   .settings-pane-header {
-    padding: 12px 16px;
+    flex: 0 0 auto;
+    min-height: 58px;
+    gap: 10px;
+    padding: 10px 14px;
+  }
+
+  .settings-mobile-back {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    flex: 0 0 auto;
+    min-height: 40px;
+    padding: 0 9px;
+    border: 1px solid var(--line);
+    border-radius: 9px;
+    background: var(--surface2);
+    color: var(--text);
+    font-size: 12px;
+    font-weight: 650;
+  }
+
+  .settings-pane-header h2 {
+    flex: 1;
+    min-width: 0;
+    font-size: 16px;
   }
 
   .settings-pane-body {
-    padding: 14px 16px 24px;
+    min-height: 0;
+    padding: 14px 14px max(24px, env(safe-area-inset-bottom));
   }
 
   .settings-status-grid,
@@ -6575,27 +6597,136 @@ button.text-tag:hover {
 }
 
 
-/* Mobile pull-to-refresh feedback. */
-.mobile-pull-refresh-indicator {
-  position: fixed;
-  z-index: 9999;
-  top: -44px;
-  left: 50%;
-  min-width: 142px;
-  padding: 9px 14px;
-  border: 1px solid var(--line);
-  border-radius: 999px;
-  background: var(--surface, #18181b);
-  color: var(--text, #f4f4f5);
-  box-shadow: 0 5px 18px rgba(0, 0, 0, .24);
-  font: 600 12px/1.2 system-ui, sans-serif;
-  text-align: center;
-  pointer-events: none;
-  transform: translateX(-50%);
-  transition: top .12s ease;
+/* Settings transitions — preserve the existing flat settings design */
+@keyframes settings-modal-enter {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.99);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
 }
 
-.mobile-pull-refresh-indicator.is-ready {
-  border-color: var(--accent, #3988e8);
-  color: var(--accent, #3988e8);
+.settings-modal {
+  animation: settings-modal-enter 260ms cubic-bezier(0.2, 0.75, 0.25, 1) both;
+}
+
+.settings-nav-item,
+.settings-nav-user,
+.settings-nav-logout,
+.settings-mobile-back,
+.settings-pane .setting-action,
+.settings-pane .settings-status-card,
+.settings-pane .settings-theme-card {
+  transition:
+    background-color 160ms ease,
+    border-color 160ms ease,
+    color 160ms ease,
+    transform 180ms cubic-bezier(0.2, 0.75, 0.25, 1),
+    opacity 180ms ease;
+}
+
+.settings-nav-item:active,
+.settings-nav-user:active,
+.settings-nav-logout:active,
+.settings-mobile-back:active,
+.settings-pane .setting-action:active,
+.settings-pane .settings-status-card:active,
+.settings-pane .settings-theme-card:active {
+  transform: scale(0.985);
+}
+
+@media (max-width: 768px) {
+  .settings-modal {
+    position: relative;
+  }
+
+  .settings-modal .settings-nav,
+  .settings-modal .settings-pane {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    min-width: 0;
+    min-height: 0;
+    transition:
+      transform 340ms cubic-bezier(0.22, 0.75, 0.25, 1),
+      opacity 240ms ease,
+      visibility 0s linear 340ms;
+    will-change: transform, opacity;
+  }
+
+  .settings-modal .settings-nav {
+    visibility: visible;
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+    pointer-events: auto;
+    z-index: 2;
+  }
+
+  .settings-modal .settings-pane {
+    display: flex;
+    visibility: hidden;
+    opacity: 0;
+    transform: translate3d(7%, 0, 0);
+    pointer-events: none;
+    z-index: 1;
+  }
+
+  .settings-modal.mobile-nav-open .settings-nav {
+    visibility: visible;
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+    pointer-events: auto;
+    z-index: 2;
+    transition-delay: 0s;
+  }
+
+  .settings-modal.mobile-nav-open .settings-pane {
+    display: flex;
+    visibility: hidden;
+    opacity: 0;
+    transform: translate3d(7%, 0, 0);
+    pointer-events: none;
+    z-index: 1;
+  }
+
+  .settings-modal.mobile-pane-open .settings-nav {
+    display: flex;
+    visibility: hidden;
+    opacity: 0;
+    transform: translate3d(-7%, 0, 0);
+    pointer-events: none;
+    z-index: 1;
+  }
+
+  .settings-modal.mobile-pane-open .settings-pane {
+    display: flex;
+    visibility: visible;
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+    pointer-events: auto;
+    z-index: 2;
+    transition-delay: 0s;
+  }
+
+  .settings-nav-item,
+  .settings-nav-user,
+  .settings-nav-logout {
+    transform-origin: center;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .settings-modal,
+  .settings-modal *,
+  .settings-modal *::before,
+  .settings-modal *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }
