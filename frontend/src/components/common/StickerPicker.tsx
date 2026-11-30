@@ -5,10 +5,11 @@ interface StickerPickerProps {
   onSelect: (sticker: StickerItem) => void
   onClose: () => void
   onNotify?: (message: string) => void
+  initialTab?: 'sticker' | 'gif'
 }
 
-export function StickerPicker({ onSelect, onClose, onNotify }: StickerPickerProps) {
-  const [tab, setTab] = useState<'sticker' | 'gif'>('sticker')
+export function StickerPicker({ onSelect, onClose, onNotify, initialTab = 'sticker' }: StickerPickerProps) {
+  const [tab, setTab] = useState<'sticker' | 'gif'>(initialTab)
   const [items, setItems] = useState<StickerItem[]>([])
   const [loading, setLoading] = useState(true)
   const [uploading, setUploading] = useState(false)
