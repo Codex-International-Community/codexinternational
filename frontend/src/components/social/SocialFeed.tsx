@@ -2,7 +2,7 @@ import { useMemo, useRef, useState, type FormEvent, type RefObject } from 'react
 import { extractHashtags } from '../common/TaggedText'
 import type { MentionCandidate } from '../common/TagAutocomplete'
 import { SocialComposer, type SocialPublishPayload, type SocialReplyPayload } from './SocialComposer'
-import { SocialPostCard } from './SocialPostCard'
+import { SocialPostCard, type ReplySubmitPayload } from './SocialPostCard'
 import type { User } from '../../types/chat'
 import type { SocialPost, SocialTab } from '../../types/social'
 
