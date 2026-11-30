@@ -189,6 +189,7 @@ export function SocialFeed({
       ref={scrollContainerRef}
       onScroll={handleFeedScroll}
       data-mobile-nav-hidden={mobileNavHidden ? 'true' : 'false'}
+      data-reply-open={replyForId ? 'true' : 'false'}
     >
       {mobileNavHidden && !focusedPostId && (
         <button
@@ -227,7 +228,7 @@ export function SocialFeed({
           )}
         </div>
 
-        {!focusedPostId && !readOnly && <SocialComposer
+        {!focusedPostId && !readOnly && !replyForId && <SocialComposer
           currentUser={currentUser}
           inputRef={composerRef}
           draft={draft}
