@@ -150,6 +150,23 @@ jobs:
     environment: production
 
     steps:
+      - name: Checkout repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: Upload prod git bundle to VPS
+        env:
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+          VPS_USER: ${{ secrets.VPS_USER }}
+          VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+          VPS_PORT: ${{ secrets.VPS_PORT || 22 }}
+        run: |
+          git bundle create /tmp/prod.bundle HEAD
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$VPS_SSH_KEY" > ~/.ssh/vps_key
+          chmod 600 ~/.ssh/vps_key
+          scp -i ~/.ssh/vps_key -P "$VPS_PORT" -o StrictHostKeyChecking=no /tmp/prod.bundle "$VPS_USER@$VPS_HOST:/tmp/prod.bundle"
+          rm -f ~/.ssh/vps_key /tmp/prod.bundle
+
       - name: Deploy latest prod branch to VPS via SSH
         uses: appleboy/ssh-action@7eaf76671a0d7eec5d98ee897acda4f968735a17 # v1.2.0
         with:
@@ -165,7 +182,8 @@ jobs:
             APP_DIR="${{ secrets.VPS_APP_DIR }}"
             APP_DIR="${APP_DIR/#\~/$HOME}"
             cd "$APP_DIR"
-            git fetch origin prod
+            git fetch /tmp/prod.bundle HEAD:refs/remotes/origin/prod
+            rm -f /tmp/prod.bundle
             git checkout prod
             git reset --hard origin/prod
 
