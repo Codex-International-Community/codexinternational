@@ -3617,7 +3617,11 @@ dialog.modal {
 /* Threads mobile feed: fixed navigation dock and composer share one stable viewport edge. */
 @media (max-width: 767px) {
   .view-social .workspace {
-    /* Keep the dock out of grid flow so hiding it never changes feed geometry. */
+    /* Inline-size containment creates a containing block for fixed descendants.
+       Disable it so the composer and dock stay anchored to the phone viewport. */
+    container-type: normal;
+    container-name: none;
+    height: 100dvh;
     grid-template-rows: 56px minmax(0, 1fr) 0;
   }
 
