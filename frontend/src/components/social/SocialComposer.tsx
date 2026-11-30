@@ -216,7 +216,6 @@ export function SocialComposer({
             <Icon name="send" size={17} />
           </button>
         </div>
-        </div>
         <div className="social-compose-footer">
           <div className="social-compose-tools">
             <input
@@ -254,6 +253,7 @@ export function SocialComposer({
         {!canPublish && (
           <small className="social-compose-status">Publishing will be enabled when the social API is ready.</small>
         )}
+        </div>
       </div>
     </form>
   )
