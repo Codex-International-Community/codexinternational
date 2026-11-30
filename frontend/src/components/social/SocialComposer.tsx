@@ -44,6 +44,8 @@ export function SocialComposer({
   const [uploadingMedia, setUploadingMedia] = useState(false)
   const [selectedSticker, setSelectedSticker] = useState<StickerItem | undefined>()
   const [pickerOpen, setPickerOpen] = useState(false)
+  const [pickerMenuOpen, setPickerMenuOpen] = useState(false)
+  const [pickerInitialTab, setPickerInitialTab] = useState<'sticker' | 'gif'>('sticker')
   const [cursorPos, setCursorPos] = useState<number | null>(null)
 
   const handleFilesChange = async (files: FileList | null) => {
@@ -74,6 +76,7 @@ export function SocialComposer({
     setMediaName(undefined)
     setSelectedSticker(undefined)
     setPickerOpen(false)
+    setPickerMenuOpen(false)
   }
 
   const hasContent = Boolean(draft.trim() || mediaUrl || selectedSticker)
@@ -83,8 +86,9 @@ export function SocialComposer({
       className="social-composer"
       onSubmit={(e) => onSubmit(e, { mediaUrl, mediaAlt: mediaName, sticker: selectedSticker }, reset)}
     >
-      <Avatar user={currentUser} size="large" />
-      <div className="social-compose-body">
+      <div className="social-compose-main">
+        <Avatar user={currentUser} size="large" />
+        <div className="social-compose-body">
         <label htmlFor={textareaId} className="visually-hidden">
           Start a thread
         </label>
@@ -104,7 +108,7 @@ export function SocialComposer({
             )
           }
           placeholder="What’s new? Use @mention or #hashtag"
-          rows={3}
+          rows={1}
           maxLength={500}
         />
 
@@ -151,8 +155,39 @@ export function SocialComposer({
           </div>
         )}
 
+        {pickerMenuOpen && (
+          <div className="social-compose-picker-menu" role="group" aria-label="Choose an attachment">
+            <button
+              type="button"
+              className="social-compose-picker-option"
+              onClick={() => {
+                setPickerInitialTab('sticker')
+                setPickerOpen(true)
+                setPickerMenuOpen(false)
+              }}
+            >
+              <span aria-hidden="true">✦</span>
+              <small>Sticker</small>
+            </button>
+            <button
+              type="button"
+              className="social-compose-picker-option"
+              onClick={() => {
+                setPickerInitialTab('gif')
+                setPickerOpen(true)
+                setPickerMenuOpen(false)
+              }}
+            >
+              <span aria-hidden="true">GIF</span>
+              <small>GIF</small>
+            </button>
+          </div>
+        )}
+
         {pickerOpen && (
           <StickerPicker
+            key={pickerInitialTab}
+            initialTab={pickerInitialTab}
             onSelect={(sticker) => {
               setSelectedSticker(sticker)
               setPickerOpen(false)
@@ -162,6 +197,26 @@ export function SocialComposer({
           />
         )}
 
+        <div className="social-compose-mobile-actions">
+          <button
+            type="button"
+            className={`social-compose-plus-btn ${pickerMenuOpen ? 'active' : ''}`}
+            aria-label="Add sticker or GIF"
+            aria-expanded={pickerMenuOpen}
+            onClick={() => setPickerMenuOpen((open) => !open)}
+          >
+            <Icon name="plus" size={19} />
+          </button>
+          <button
+            type="submit"
+            className="social-compose-mobile-send"
+            disabled={!hasContent || uploadingMedia || !canPublish}
+            aria-label="Send thread"
+          >
+            <Icon name="send" size={17} />
+          </button>
+        </div>
+        </div>
         <div className="social-compose-footer">
           <div className="social-compose-tools">
             <input
