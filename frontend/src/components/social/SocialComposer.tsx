@@ -14,6 +14,17 @@ export interface SocialPublishPayload {
   sticker?: StickerItem
 }
 
+export interface SocialReplyPayload extends SocialPublishPayload {
+  text: string
+  parentReplyId: string | null
+}
+
+interface SocialReplyMode {
+  postId: string
+  parentReplyId: string | null
+  handle: string
+}
+
 interface SocialComposerProps {
   currentUser: User
   inputRef: RefObject<HTMLTextAreaElement | null>
@@ -24,6 +35,8 @@ interface SocialComposerProps {
   mentionCandidates?: MentionCandidate[]
   hashtags?: string[]
   canPublish?: boolean
+  replyMode?: SocialReplyMode
+  onSubmitReply?: (e: FormEvent, postId: string, payload: SocialReplyPayload, reset: () => void) => void
 }
 
 export function SocialComposer({
@@ -36,6 +49,8 @@ export function SocialComposer({
   mentionCandidates = [],
   hashtags = [],
   canPublish = true,
+  replyMode,
+  onSubmitReply,
 }: SocialComposerProps) {
   const textareaId = useId()
   const fileInputRef = useRef<HTMLInputElement>(null)
@@ -79,17 +94,31 @@ export function SocialComposer({
     setPickerMenuOpen(false)
   }
 
-  const hasContent = Boolean(draft.trim() || mediaUrl || selectedSticker)
+  const replyText = draft.replace(/^@\\S+\\s*/, '').trim()
+  const hasContent = Boolean((replyMode ? replyText : draft.trim()) || mediaUrl || selectedSticker)
 
   return (
     <form
-      className="social-composer"
-      onSubmit={(e) => onSubmit(e, { mediaUrl, mediaAlt: mediaName, sticker: selectedSticker }, reset)}
+      className={`social-composer${replyMode ? ' social-composer--reply' : ''}`}
+      onSubmit={(e) => {
+        if (replyMode && onSubmitReply) {
+          onSubmitReply(e, replyMode.postId, {
+            text: draft.trim(),
+            parentReplyId: replyMode.parentReplyId,
+            mediaUrl,
+            mediaAlt: mediaName,
+            sticker: selectedSticker,
+          }, reset)
+          return
+        }
+        onSubmit(e, { mediaUrl, mediaAlt: mediaName, sticker: selectedSticker }, reset)
+      }}
     >
       <div className="social-compose-main">
         <Avatar user={currentUser} size="large" />
         <div className="social-compose-body">
         <div className="social-compose-content">
+        {replyMode && <span className="social-compose-replying">Replying to @{replyMode.handle}</span>}
         <label htmlFor={textareaId} className="visually-hidden">
           Start a thread
         </label>
@@ -108,7 +137,7 @@ export function SocialComposer({
               e.currentTarget.form?.requestSubmit(),
             )
           }
-          placeholder="What’s new? Use @mention or #hashtag"
+          placeholder={replyMode ? `Reply to @${replyMode.handle}` : "What’s new? Use @mention or #hashtag"}
           rows={1}
           maxLength={500}
         />
@@ -213,7 +242,7 @@ export function SocialComposer({
             type="submit"
             className="social-compose-mobile-send"
             disabled={!hasContent || uploadingMedia || !canPublish}
-            aria-label="Send thread"
+            aria-label={replyMode ? "Send reply" : "Send thread"}
           >
             <Icon name="send" size={17} />
           </button>
