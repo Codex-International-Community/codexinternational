@@ -4008,8 +4008,12 @@ dialog.modal {
 
 @media (max-width: 767px) {
   .view-social .social-composer--reply {
-    bottom: -20px;
+    bottom: 62px;
     border-top: 2px solid var(--accent-solid);
+  }
+
+  .view-social .workspace:has(.social-layout[data-mobile-nav-hidden="true"]) .social-composer--reply {
+    bottom: 0;
   }
 
   .view-social .social-compose-replying {
