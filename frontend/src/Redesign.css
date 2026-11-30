@@ -1823,7 +1823,7 @@ dialog.modal {
     transform: translateX(0);
   }
   .workspace {
-    grid-template-rows: 56px minmax(0, 1fr) 62px;
+    grid-template-rows: 56px minmax(0, 1fr) var(--mobile-tabs-dock-height, 62px);
   }
   .topbar {
     padding: 0 13px;
@@ -1879,7 +1879,7 @@ dialog.modal {
     z-index: 70;
     top: 56px;
     right: 0;
-    bottom: 62px;
+    bottom: var(--mobile-tabs-dock-height, 62px);
     width: min(270px, 82vw);
     display: none;
     box-shadow: -16px 0 45px #0007;
@@ -1895,7 +1895,9 @@ dialog.modal {
   .mobile-tabs {
     display: grid;
     grid-template-columns: repeat(5, minmax(0, 1fr));
-    height: 62px;
+    --mobile-tabs-dock-height: calc(62px + env(safe-area-inset-bottom, 0px));
+    box-sizing: border-box;
+    height: var(--mobile-tabs-dock-height);
     padding: 5px 3px max(5px, env(safe-area-inset-bottom));
   }
   .mobile-tabs button {
@@ -1909,7 +1911,7 @@ dialog.modal {
     font-size: 1.1875rem;
   }
   .view-social .workspace {
-    grid-template-rows: 56px minmax(0, 1fr) 62px;
+    grid-template-rows: 56px minmax(0, 1fr) var(--mobile-tabs-dock-height, 62px);
   }
   .view-social .workspace-body {
     grid-template-columns: minmax(0, 1fr);
@@ -3632,7 +3634,7 @@ dialog.modal {
     position: fixed;
     z-index: 36;
     left: 50%;
-    bottom: calc(62px + env(safe-area-inset-bottom, 0px));
+    bottom: var(--mobile-tabs-dock-height, 62px);
     width: min(calc(100vw - 20px), 692px);
     max-height: min(34dvh, 260px);
     margin: 0;
@@ -3722,7 +3724,7 @@ dialog.modal {
   }
 
   .view-social .workspace:has(.social-layout[data-mobile-nav-hidden="true"]) .social-composer {
-    bottom: env(safe-area-inset-bottom, 0px);
+    bottom: 0;
   }
 
   .view-social .mobile-tabs {
@@ -3766,7 +3768,7 @@ dialog.modal {
 /* Compact Discord-like Threads composer — mobile only. */
 @media (max-width: 767px) {
   .view-social .social-composer {
-    bottom: 62px;
+    bottom: var(--mobile-tabs-dock-height, 62px);
     display: flex;
     align-items: center;
     gap: 9px;
@@ -3951,7 +3953,7 @@ dialog.modal {
   }
 
   .view-social .social-composer {
-    bottom: 62px;
+    bottom: var(--mobile-tabs-dock-height, 62px);
   }
 
   .view-social .workspace:has(.social-layout[data-mobile-nav-hidden="true"]) .social-composer {
@@ -3959,7 +3961,7 @@ dialog.modal {
   }
 
   .view-social .social-composer--reply {
-    bottom: 62px;
+    bottom: var(--mobile-tabs-dock-height, 62px);
   }
 
   .view-social .workspace:has(.social-layout[data-mobile-nav-hidden="true"]) .social-composer--reply {
@@ -3970,7 +3972,7 @@ dialog.modal {
     position: fixed;
     z-index: 100;
     right: 10px;
-    bottom: env(safe-area-inset-bottom, 0px);
+    bottom: 0;
     left: 10px;
     width: auto;
     max-width: 692px;
@@ -4008,7 +4010,7 @@ dialog.modal {
 
 @media (max-width: 767px) {
   .view-social .social-composer--reply {
-    bottom: 62px;
+    bottom: var(--mobile-tabs-dock-height, 62px);
     border-top: 2px solid var(--accent-solid);
   }
 
