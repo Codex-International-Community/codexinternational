@@ -3931,19 +3931,39 @@ dialog.modal {
 }
 
 
-/* Keep the mobile composer flush with the 62px navigation dock. */
+/* Keep the mobile composer aligned directly above the navigation dock. */
 @media (max-width: 767px) {
-  /* The mobile workspace viewport ends 20px above the dock's visual top. */
-  .view-social .social-composer {
-    bottom: -20px;
+  .view-social .workspace:has(.social-layout[data-mobile-nav-hidden="true"]) {
+    /* Keep the dock's grid row so its show/hide transition remains reversible. */
+    grid-template-rows: 56px minmax(0, 1fr) 62px;
   }
 
-  .view-social .workspace:has(.social-layout[data-mobile-nav-hidden="true"]) .social-composer {
-    bottom: env(safe-area-inset-bottom, 0px);
+  .view-social .mobile-tabs {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+    pointer-events: auto;
   }
 
   .view-social .workspace:has(.social-layout[data-mobile-nav-hidden="true"]) .mobile-tabs {
+    opacity: 0;
     transform: translate3d(0, 100%, 0);
+    pointer-events: none;
+  }
+
+  .view-social .social-composer {
+    bottom: 62px;
+  }
+
+  .view-social .workspace:has(.social-layout[data-mobile-nav-hidden="true"]) .social-composer {
+    bottom: 0;
+  }
+
+  .view-social .social-composer--reply {
+    bottom: 62px;
+  }
+
+  .view-social .workspace:has(.social-layout[data-mobile-nav-hidden="true"]) .social-composer--reply {
+    bottom: 0;
   }
 
   .view-social .social-reply-composer-wrap {
