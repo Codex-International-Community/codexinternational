@@ -3614,10 +3614,24 @@ dialog.modal {
 }
 
 
-/* Threads mobile feed: compact timeline with a docked composer and gesture nav. */
+/* Threads mobile feed: fixed navigation dock and composer share one stable viewport edge. */
 @media (max-width: 767px) {
   .view-social .workspace {
-    transition: grid-template-rows 280ms cubic-bezier(.22, .75, .25, 1);
+    /* Keep the dock out of grid flow so hiding it never changes feed geometry. */
+    grid-template-rows: 56px minmax(0, 1fr) 0;
+  }
+
+  .view-social .mobile-tabs {
+    position: fixed;
+    z-index: 35;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    width: 100%;
+    transition:
+      transform 280ms cubic-bezier(.22, .75, .25, 1),
+      opacity 200ms ease;
+    will-change: transform, opacity;
   }
 
   .view-social .social-layout {
@@ -3716,10 +3730,6 @@ dialog.modal {
     box-shadow: 0 0 10px rgba(255, 255, 255, .18);
   }
 
-  .view-social .workspace:has(.social-layout[data-mobile-nav-hidden="true"]) {
-    grid-template-rows: 56px minmax(0, 1fr) 0;
-  }
-
   .view-social .workspace:has(.social-layout[data-mobile-nav-hidden="true"]) .mobile-tabs {
     opacity: 0;
     transform: translate3d(0, 100%, 0);
@@ -3730,12 +3740,6 @@ dialog.modal {
     bottom: 0;
   }
 
-  .view-social .mobile-tabs {
-    transition:
-      transform 280ms cubic-bezier(.22, .75, .25, 1),
-      opacity 200ms ease;
-    will-change: transform, opacity;
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -3938,11 +3942,6 @@ dialog.modal {
 
 /* Keep the mobile composer aligned directly above the navigation dock. */
 @media (max-width: 767px) {
-  .view-social .workspace:has(.social-layout[data-mobile-nav-hidden="true"]) {
-    /* Collapse the dock row completely; the composer occupies its space. */
-    grid-template-rows: 56px minmax(0, 1fr) 0;
-  }
-
   .view-social .mobile-tabs {
     opacity: 1;
     transform: translate3d(0, 0, 0);
