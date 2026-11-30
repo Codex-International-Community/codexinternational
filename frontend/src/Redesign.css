@@ -3742,6 +3742,23 @@ dialog.modal {
 }
 
 
+/* Keep the existing desktop composer layout while grouping its mobile controls. */
+.view-social .social-compose-main {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  gap: 13px;
+}
+
+.view-social .social-compose-body {
+  flex: 1;
+  min-width: 0;
+}
+
+.view-social .social-compose-mobile-actions {
+  display: none;
+}
+
 /* Compact Discord-like Threads composer — mobile only. */
 @media (max-width: 767px) {
   .view-social .social-composer {
