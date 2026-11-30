@@ -3607,3 +3607,131 @@ dialog.modal {
     padding: 1rem 1rem max(1.25rem, env(safe-area-inset-bottom));
   }
 }
+
+
+/* Threads mobile feed: compact timeline with a docked composer and gesture nav. */
+@media (max-width: 767px) {
+  .view-social .workspace {
+    transition: grid-template-rows 280ms cubic-bezier(.22, .75, .25, 1);
+  }
+
+  .view-social .social-layout {
+    padding-bottom: 0;
+    scroll-padding-bottom: 190px;
+  }
+
+  .view-social .social-heading {
+    display: none;
+  }
+
+  .view-social .social-feed-column {
+    padding: 10px 14px 190px;
+  }
+
+  .view-social .social-composer {
+    position: fixed;
+    z-index: 36;
+    left: 50%;
+    bottom: calc(62px + env(safe-area-inset-bottom, 0px));
+    width: min(calc(100vw - 20px), 692px);
+    max-height: min(34dvh, 260px);
+    margin: 0;
+    padding: 10px 11px 9px;
+    border-radius: 14px 14px 14px 5px;
+    background: var(--surface);
+    box-shadow: 0 8px 28px rgba(0, 0, 0, .38);
+    transform: translateX(-50%);
+    transition:
+      bottom 280ms cubic-bezier(.22, .75, .25, 1),
+      box-shadow 220ms ease;
+  }
+
+  .view-social .social-composer > .avatar {
+    width: 34px;
+    height: 34px;
+  }
+
+  .view-social .social-compose-body textarea {
+    min-height: 48px;
+    max-height: 90px;
+    padding-bottom: 6px;
+    resize: none;
+  }
+
+  .view-social .social-compose-footer {
+    gap: 8px;
+    padding-top: 8px;
+  }
+
+  .view-social .social-compose-tools {
+    min-width: 0;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .view-social .social-compose-footer button {
+    flex: 0 0 auto;
+    height: 34px;
+    padding-inline: 11px;
+  }
+
+  .view-social .social-feed-tabs {
+    margin-top: 2px;
+    top: 0;
+  }
+
+  .view-social .social-nav-edge-handle {
+    position: fixed;
+    z-index: 90;
+    top: max(18%, env(safe-area-inset-top, 0px) + 72px);
+    left: 0;
+    display: grid;
+    place-items: center;
+    width: 30px;
+    height: 64px;
+    padding: 0;
+    border: 0;
+    border-radius: 0 12px 12px 0;
+    background: transparent;
+    touch-action: pan-y;
+    cursor: grab;
+  }
+
+  .view-social .social-nav-edge-handle span {
+    display: block;
+    width: 4px;
+    height: 34px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, .88);
+    box-shadow: 0 0 10px rgba(255, 255, 255, .18);
+  }
+
+  .view-social .workspace:has(.social-layout[data-mobile-nav-hidden="true"]) {
+    grid-template-rows: 56px minmax(0, 1fr) 0;
+  }
+
+  .view-social .workspace:has(.social-layout[data-mobile-nav-hidden="true"]) .mobile-tabs {
+    opacity: 0;
+    transform: translate3d(0, 110%, 0);
+    pointer-events: none;
+  }
+
+  .view-social .workspace:has(.social-layout[data-mobile-nav-hidden="true"]) .social-composer {
+    bottom: env(safe-area-inset-bottom, 0px);
+  }
+
+  .view-social .mobile-tabs {
+    transition:
+      transform 280ms cubic-bezier(.22, .75, .25, 1),
+      opacity 200ms ease;
+    will-change: transform, opacity;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .view-social .workspace,
+  .view-social .mobile-tabs,
+  .view-social .social-composer {
+    transition-duration: .01ms !important;
+  }
+}
