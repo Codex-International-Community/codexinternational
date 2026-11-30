@@ -3931,10 +3931,10 @@ dialog.modal {
 }
 
 
-/* Keep the mobile composer flush with the navigation dock during both transitions. */
+/* Keep the mobile composer flush with the 62px navigation dock. */
 @media (max-width: 767px) {
   .view-social .social-composer {
-    bottom: calc(62px + env(safe-area-inset-bottom, 0px));
+    bottom: 62px;
   }
 
   .view-social .workspace:has(.social-layout[data-mobile-nav-hidden="true"]) .social-composer {
@@ -3974,5 +3974,23 @@ dialog.modal {
     min-height: 38px;
     max-height: 96px;
     font-size: 16px;
+  }
+}
+
+
+/* Reply mode temporarily takes over the mobile composer dock. */
+@media (max-width: 767px) {
+  .view-social .workspace:has(.social-layout[data-reply-open="true"]) {
+    grid-template-rows: 56px minmax(0, 1fr) 0;
+  }
+
+  .view-social .workspace:has(.social-layout[data-reply-open="true"]) .mobile-tabs {
+    opacity: 0;
+    transform: translate3d(0, 100%, 0);
+    pointer-events: none;
+  }
+
+  .view-social .social-reply-composer-wrap {
+    bottom: 0;
   }
 }
