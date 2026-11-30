@@ -3638,7 +3638,12 @@ dialog.modal {
     margin: 0;
     padding: 10px 11px 9px;
     border-radius: 14px 14px 14px 5px;
-    background: var(--surface);
+    background-color: var(--surface, #18181B) !important;
+    background-image: none;
+    opacity: 1;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    border: 1px solid var(--line);
     box-shadow: 0 8px 28px rgba(0, 0, 0, .38);
     transform: translateX(-50%);
     transition:
