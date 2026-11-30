@@ -1,8 +1,8 @@
 import { useMemo, useRef, useState, type FormEvent, type RefObject } from 'react'
 import { extractHashtags } from '../common/TaggedText'
 import type { MentionCandidate } from '../common/TagAutocomplete'
-import { SocialComposer, type SocialPublishPayload } from './SocialComposer'
-import { SocialPostCard, type ReplySubmitPayload } from './SocialPostCard'
+import { SocialComposer, type SocialPublishPayload, type SocialReplyPayload } from './SocialComposer'
+import { SocialPostCard } from './SocialPostCard'
 import type { User } from '../../types/chat'
 import type { SocialPost, SocialTab } from '../../types/social'
 
@@ -170,7 +170,7 @@ export function SocialFeed({
   const handleSubmitReply = (
     e: FormEvent,
     id: string,
-    payload: ReplySubmitPayload,
+    payload: SocialReplyPayload,
     resetMedia: () => void,
   ) => {
     e.preventDefault()
@@ -228,12 +228,18 @@ export function SocialFeed({
           )}
         </div>
 
-        {!focusedPostId && !readOnly && !replyForId && <SocialComposer
+        {!focusedPostId && !readOnly && <SocialComposer
           currentUser={currentUser}
           inputRef={composerRef}
-          draft={draft}
-          onChange={onDraftChange}
+          draft={replyForId ? replyDraft : draft}
+          onChange={replyForId ? setReplyDraft : onDraftChange}
           onSubmit={onPublish}
+          onSubmitReply={handleSubmitReply}
+          replyMode={replyForId ? {
+            postId: replyForId,
+            parentReplyId: replyTarget?.id ?? null,
+            handle: replyTarget?.handle ?? posts.find((post) => post.id === replyForId)?.handle ?? '',
+          } : undefined}
           onNotify={onNotify}
           mentionCandidates={mentionCandidates}
           hashtags={hashtags}
