@@ -7904,7 +7904,7 @@ button.text-tag:hover {
   transform-origin: center center;
   transition: transform 220ms cubic-bezier(.2,.8,.2,1), box-shadow 220ms ease, background-color 220ms ease;
 }
-.app-shell.view-social .social-context-backdrop {
+.social-context-backdrop {
   position: fixed;
   inset: 0;
   z-index: 160;
@@ -7913,7 +7913,7 @@ button.text-tag:hover {
   backdrop-filter: blur(9px) saturate(.78);
   animation: social-context-dim-in 190ms ease both;
 }
-.app-shell.view-social .social-context-menu {
+.social-context-menu {
   z-index: 162;
   border-color: rgba(255,255,255,.12);
   border-radius: 16px;
@@ -7924,12 +7924,12 @@ button.text-tag:hover {
   box-shadow: 0 16px 46px rgba(0,0,0,.42);
   animation: social-context-spotlight-in 220ms cubic-bezier(.2,.85,.25,1) both;
 }
-.app-shell.view-social .social-context-menu button {
+.social-context-menu button {
   min-height: 44px;
   border-radius: 10px;
   transition: background-color 140ms ease, transform 140ms ease;
 }
-.app-shell.view-social .social-context-menu button:active { transform: scale(.985); }
+.social-context-menu button:active { transform: scale(.985); }
 @keyframes social-context-dim-in {
   from { opacity: 0; }
   to { opacity: 1; }
@@ -7940,8 +7940,8 @@ button.text-tag:hover {
 }
 @media (prefers-reduced-motion: reduce) {
   .app-shell.view-social .social-post--context-active,
-  .app-shell.view-social .social-context-backdrop,
-  .app-shell.view-social .social-context-menu {
+  .social-context-backdrop,
+  .social-context-menu {
     animation: none !important;
     transition: none !important;
   }
