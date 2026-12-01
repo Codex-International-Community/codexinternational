@@ -7952,7 +7952,7 @@ button.text-tag:hover {
 .social-context-backdrop {
   position: fixed !important;
   inset: 0 !important;
-  z-index: 9998 !important;
+  z-index: 160 !important;
   display: block !important;
   background: rgba(7, 9, 14, .48) !important;
   -webkit-backdrop-filter: blur(10px) saturate(.78) !important;
@@ -7961,7 +7961,7 @@ button.text-tag:hover {
 }
 .social-context-menu {
   position: fixed !important;
-  z-index: 9999 !important;
+  z-index: 162 !important;
   display: flex !important;
   flex-direction: column !important;
   min-width: 208px !important;
