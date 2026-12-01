@@ -7590,3 +7590,69 @@ button.text-tag:hover {
     tap-highlight-color: transparent;
   }
 }
+
+
+/* Final mobile navigation fix: every view shares the same viewport-anchored dock. */
+@media (max-width: 767px) {
+  .app-shell {
+    --mobile-tabs-dock-height: calc(68px + env(safe-area-inset-bottom, 0px)) !important;
+  }
+
+  .app-shell .workspace {
+    height: 100dvh !important;
+    min-height: 0 !important;
+    grid-template-rows: 56px minmax(0, 1fr) 0px !important;
+  }
+
+  .app-shell .mobile-tabs,
+  .app-shell.view-social .mobile-tabs {
+    position: fixed !important;
+    z-index: 90 !important;
+    right: 0 !important;
+    bottom: 0 !important;
+    left: 0 !important;
+    inset-block: auto 0 !important;
+    display: grid !important;
+    grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
+    box-sizing: border-box !important;
+    width: 100% !important;
+    height: var(--mobile-tabs-dock-height) !important;
+    min-height: var(--mobile-tabs-dock-height) !important;
+    max-height: var(--mobile-tabs-dock-height) !important;
+    margin: 0 !important;
+    padding: 5px 7px max(7px, env(safe-area-inset-bottom, 0px)) !important;
+    transform: translate3d(0, 0, 0);
+    -webkit-tap-highlight-color: transparent !important;
+  }
+
+  .app-shell .mobile-tabs button,
+  .app-shell.view-social .mobile-tabs button {
+    min-width: 0 !important;
+    min-height: 54px !important;
+    height: 100% !important;
+    margin: 0 !important;
+    padding: 4px 3px !important;
+    -webkit-tap-highlight-color: transparent !important;
+  }
+
+  /* Keep the Threads scroll-to-hide behavior, but never change its resting dock position. */
+  .app-shell.view-social .workspace:has(.social-layout[data-mobile-nav-hidden="true"]) .mobile-tabs {
+    transform: translate3d(0, calc(100% + 1px), 0) !important;
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .app-shell .workspace-body {
+    min-height: 0;
+    padding-bottom: var(--mobile-tabs-dock-height);
+    box-sizing: border-box;
+  }
+
+  .app-shell.view-social .workspace-body {
+    padding-bottom: 0;
+  }
+
+  .app-shell.view-social .social-feed-tabs {
+    margin-top: 0 !important;
+  }
+}
