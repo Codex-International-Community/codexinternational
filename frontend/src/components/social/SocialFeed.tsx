@@ -7,10 +7,10 @@ import type { User } from '../../types/chat'
 import type { SocialPost, SocialTab } from '../../types/social'
 
 const tabs: { id: SocialTab; label: string }[] = [
-  { id: 'for-you', label: 'For you' },
-  { id: 'following', label: 'Following' },
-  { id: 'latest', label: 'Latest' },
-  { id: 'saved', label: 'Saved' },
+  { id: 'for-you', label: 'Saran' },
+  { id: 'following', label: 'Mengikuti' },
+  { id: 'latest', label: 'Teman' },
+  { id: 'saved', label: 'Microseries' },
 ]
 
 interface SocialFeedProps {
@@ -242,6 +242,8 @@ export function SocialFeed({
         </div>
 
         {!focusedPostId && <div className="social-feed-tabs" role="tablist" aria-label="Timeline filter">
+          <span className="social-feed-live" aria-hidden="true">LIVE</span>
+          <span className="social-feed-location">Batanghari</span>
           {(readOnly ? tabs.filter((t) => t.id === 'for-you' || t.id === 'latest') : tabs).map((tab) => (
             <button
               type="button"
