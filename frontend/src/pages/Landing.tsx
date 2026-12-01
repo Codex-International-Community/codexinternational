@@ -569,24 +569,24 @@ export function Landing({ onAuthenticated, onBrowseThreads, initialError = '' }:
           <section className="landing-showcase">
             <div className="landing-badge-row">
               <BrandMark size={48} />
-              <span className="landing-badge-pill">RUST AXUM / VALKEY / BREVO OTP</span>
+              <span className="landing-badge-pill">BUILT FOR INDONESIAN IT COMMUNITIES</span>
             </div>
             <h1>Welcome to {BRAND}</h1>
             <p className="landing-showcase-lead">
-              A high-throughput IT community hub uniting channels, DMs, public social posts, and isolated bot runtimes.
+              Keep private chats in WhatsApp and move community discussions into one organized space—so questions, answers, and useful knowledge never get buried.
             </p>
             <div className="landing-pillars">
               <div className="landing-pillar">
-                <strong>Server-Verified Brevo OTP</strong>
-                <span>6-digit codes are SHA-256 hashed in Valkey with exponential 24h backoff, never stored on your browser.</span>
+                <strong>Questions That Stay Findable</strong>
+                <span>Discuss by channel and thread, then turn helpful answers into lasting references and community wiki entries.</span>
               </div>
               <div className="landing-pillar">
-                <strong>Rotating Device Sessions</strong>
-                <span>Short-lived Bearer JWTs paired with per-device refresh tokens and replay reuse detection.</span>
+                <strong>Ready for IT Communities</strong>
+                <span>Share clean code blocks with syntax highlighting, reusable snippets, and built-in collaboration—without complicated setup.</span>
               </div>
               <div className="landing-pillar">
-                <strong>Isolated Bot Portal &amp; One-Time Tokens</strong>
-                <span>Register chmod-scoped bots and copy one-time credentials straight to your VPS secret manager.</span>
+                <strong>Every Contribution Counts</strong>
+                <span>Build your reputation with a profile that reflects the answers, guidance, and projects you contribute.</span>
               </div>
             </div>
             {onBrowseThreads && (
@@ -606,7 +606,7 @@ export function Landing({ onAuthenticated, onBrowseThreads, initialError = '' }:
           <section className="landing-card">
             <div className="landing-card-head">
               <h2>Sign in or create account</h2>
-              <p>Authenticate directly against the Codexter Rust backend.</p>
+              <p>Join your community with email or your GitHub/Google account.</p>
             </div>
 
             <div className="landing-mode-tabs" role="tablist" aria-label="Authentication methods">
@@ -692,7 +692,7 @@ export function Landing({ onAuthenticated, onBrowseThreads, initialError = '' }:
                 <BrandMark size={84} />
                 <h1>Welcome to {BRAND}</h1>
                 <p className="landing-hero-sub">
-                  Sign in with server-verified Email OTP, password, or OAuth2.
+                  A dedicated space for IT discussions—keep personal chats in WhatsApp and make sure questions and answers stay organized here.
                 </p>
               </div>
               <div className="landing-actions">
