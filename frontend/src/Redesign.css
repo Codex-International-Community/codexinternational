@@ -3861,7 +3861,7 @@ dialog.modal {
     height: 100dvh;
     min-height: 0;
     grid-template-rows: 56px minmax(0, 1fr) 0;
-    --mobile-tabs-dock-height: calc(54px + env(safe-area-inset-bottom, 0px));
+    --mobile-tabs-dock-height: calc(68px + env(safe-area-inset-bottom, 0px));
   }
 
   .view-social .workspace-body,

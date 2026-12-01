@@ -241,6 +241,21 @@ export function SocialFeed({
           )}
         </div>
 
+        {!focusedPostId && <div className="social-feed-tabs" role="tablist" aria-label="Timeline filter">
+          {(readOnly ? tabs.filter((t) => t.id === 'for-you' || t.id === 'latest') : tabs).map((tab) => (
+            <button
+              type="button"
+              role="tab"
+              aria-selected={socialTab === tab.id}
+              key={tab.id}
+              className={socialTab === tab.id ? 'active' : ''}
+              onClick={() => onTabChange(tab.id)}
+            >
+              {tab.label}
+            </button>
+          ))}
+        </div>}
+
         {!focusedPostId && !readOnly && <SocialComposer
           currentUser={currentUser}
           inputRef={composerRef}
@@ -270,20 +285,7 @@ export function SocialFeed({
           </div>
         )}
 
-        {!focusedPostId && <div className="social-feed-tabs" role="tablist" aria-label="Timeline filter">
-          {(readOnly ? tabs.filter((t) => t.id === 'for-you' || t.id === 'latest') : tabs).map((tab) => (
-            <button
-              type="button"
-              role="tab"
-              aria-selected={socialTab === tab.id}
-              key={tab.id}
-              className={socialTab === tab.id ? 'active' : ''}
-              onClick={() => onTabChange(tab.id)}
-            >
-              {tab.label}
-            </button>
-          ))}
-        </div>}
+
 
         {activeTagFilter && (
           <div className="social-tag-filter-bar">
