@@ -425,13 +425,20 @@ export function SocialPostCard({
               {post.handle === currentUsername && (
                 <>
                   <button type="button" role="menuitem" onClick={() => { setContextMenu(null); onNotify?.('Edit Threads akan tersedia setelah integrasi backend selesai.') }}>Edit Threads</button>
-                  <button type="button" role="menuitem" className="danger-text" onClick={() => { setContextMenu(null); onDeletePost(post.id) }}>Delete Threads</button>
+                  <button type="button" role="menuitem" className="danger-text" onClick={() => { setContextMenu(null); onNotify?.('Delete Threads akan diaktifkan setelah integrasi backend selesai.') }}>Delete Threads</button>
                 </>
               )}
               {post.handle !== currentUsername && onReportPost && (
-                <button type="button" role="menuitem" className="danger-text" onClick={() => { setContextMenu(null); onReportPost(post.id) }}>Report Threads</button>
+                <button type="button" role="menuitem" className="danger-text" onClick={() => { setContextMenu(null); onNotify?.('Report akan diaktifkan setelah integrasi backend selesai.') }}>Report Threads</button>
               )}
               <button type="button" role="menuitem" onClick={() => void copyPostLink()}>Copy link</button>
+              {post.text && (
+                <button type="button" role="menuitem" onClick={() => {
+                  void navigator.clipboard?.writeText(post.text ?? '')
+                  setContextMenu(null)
+                  onNotify?.('Teks Threads berhasil disalin.')
+                }}>Copy text</button>
+              )}
               <button type="button" role="menuitem" onClick={() => { setContextMenu(null); onToggleReplyForm(post.id) }}>Reply / Comment</button>
             </div>
           </div>
