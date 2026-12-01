@@ -1,4 +1,5 @@
 import { useId, useRef, useState, type FormEvent, type TouchEvent, type MouseEvent } from 'react'
+import { createPortal } from 'react-dom'
 import { uploadSocialMedia } from '../../api/social'
 import type { StickerItem } from '../../api/stickers'
 import { Icon } from '../common/Icon'
@@ -341,7 +342,7 @@ export function SocialPostCard({
 
   return (
     <article
-      className="social-post"
+      className={`social-post${contextMenu ? " social-post--context-active" : ""}`}
       id={`post-${post.id}`}
       onTouchStart={handlePostTouchStart}
       onTouchMove={handlePostTouchMove}
@@ -409,8 +410,9 @@ export function SocialPostCard({
           </div>
         </div>
 
-        {contextMenu && (
-          <div className="social-context-backdrop" onClick={() => setContextMenu(null)}>
+        {contextMenu && createPortal(
+          <>
+            <div className="social-context-backdrop" aria-hidden="true" onClick={() => setContextMenu(null)} />
             <div
               className="social-context-menu"
               role="menu"
@@ -437,7 +439,8 @@ export function SocialPostCard({
               )}
               <button type="button" role="menuitem" onClick={() => { setContextMenu(null); onToggleReplyForm(post.id) }}>Reply / Comment</button>
             </div>
-          </div>
+          </>,
+          document.body
         )}
 
         {post.text && (
