@@ -7269,6 +7269,7 @@ button.text-tag:hover {
 
   .app-shell .mobile-tabs,
   .app-shell.view-social .mobile-tabs {
+    --mobile-tabs-dock-height: calc(68px + env(safe-area-inset-bottom, 0px)) !important;
     position: relative !important;
     inset: auto !important;
     box-sizing: border-box;
