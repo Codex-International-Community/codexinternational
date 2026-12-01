@@ -1,4 +1,4 @@
-import { useId, useRef, useState, type FormEvent } from 'react'
+import { useId, useRef, useState, type FormEvent, type TouchEvent, type MouseEvent } from 'react'
 import { uploadSocialMedia } from '../../api/social'
 import type { StickerItem } from '../../api/stickers'
 import { Icon } from '../common/Icon'
@@ -92,8 +92,63 @@ export function SocialPostCard({
   const [replyPickerOpen, setReplyPickerOpen] = useState(false)
   const [uploadingReplyMedia, setUploadingReplyMedia] = useState(false)
   const [showReplies, setShowReplies] = useState(false)
-  const [moreOpen, setMoreOpen] = useState(false)
+  const [contextMenu, setContextMenu] = useState<{ x: number; y: number } | null>(null)
+  const longPressTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const touchStartPoint = useRef<{ x: number; y: number } | null>(null)
   const [replyCursorPos, setReplyCursorPos] = useState<number | null>(null)
+
+  const clearLongPress = () => {
+    if (longPressTimer.current) clearTimeout(longPressTimer.current)
+    longPressTimer.current = null
+  }
+
+  const openPostContextMenu = (x: number, y: number) => {
+    setContextMenu({
+      x: Math.max(12, Math.min(x, window.innerWidth - 236)),
+      y: Math.max(12, Math.min(y, window.innerHeight - 280)),
+    })
+  }
+
+  const handlePostTouchStart = (event: TouchEvent<HTMLElement>) => {
+    const target = event.target as HTMLElement
+    if (target.closest('button, a, input, textarea, video, [contenteditable="true"]')) return
+    const touch = event.touches[0]
+    if (!touch) return
+    touchStartPoint.current = { x: touch.clientX, y: touch.clientY }
+    clearLongPress()
+    longPressTimer.current = setTimeout(() => {
+      if (navigator.vibrate) navigator.vibrate(18)
+      openPostContextMenu(touch.clientX, touch.clientY)
+    }, 3000)
+  }
+
+  const handlePostTouchMove = (event: TouchEvent<HTMLElement>) => {
+    const touch = event.touches[0]
+    const start = touchStartPoint.current
+    if (!touch || !start) return
+    if (Math.abs(touch.clientX - start.x) > 12 || Math.abs(touch.clientY - start.y) > 12) clearLongPress()
+  }
+
+  const handlePostTouchEnd = () => {
+    clearLongPress()
+    touchStartPoint.current = null
+  }
+
+  const handlePostContextMenu = (event: MouseEvent<HTMLElement>) => {
+    event.preventDefault()
+    openPostContextMenu(event.clientX, event.clientY)
+  }
+
+  const copyPostLink = async () => {
+    const url = `${window.location.origin}/threads?post=${encodeURIComponent(post.id)}`
+    try {
+      await navigator.clipboard?.writeText(url)
+      onNotify?.('Link Threads berhasil disalin.')
+    } catch {
+      onNotify?.('Tidak dapat menyalin link di browser ini.')
+    }
+    setContextMenu(null)
+  }
 
   const handleReplyFile = async (file?: File) => {
     if (!file) return
@@ -289,7 +344,15 @@ export function SocialPostCard({
   const canSubmitReply = Boolean(replyTextContent || replyMediaUrl || replySticker)
 
   return (
-    <article className="social-post" id={`post-${post.id}`}>
+    <article
+      className="social-post"
+      id={`post-${post.id}`}
+      onTouchStart={handlePostTouchStart}
+      onTouchMove={handlePostTouchMove}
+      onTouchEnd={handlePostTouchEnd}
+      onTouchCancel={handlePostTouchEnd}
+      onContextMenu={handlePostContextMenu}
+    >
       <div className="social-post-avatar">
         {post.userId ? (
           <button
@@ -348,97 +411,31 @@ export function SocialPostCard({
             <i aria-hidden="true">·</i>
             <time>{post.time}</time>
           </div>
-          {!readOnly && (
-          <div className="social-post-meta-actions">
-            <button
-              type="button"
-              className="social-more-btn"
-              aria-label="More options"
-              aria-expanded={moreOpen}
-              onClick={() => setMoreOpen((v) => !v)}
-            >
-              <Icon name="more" size={16} />
-            </button>
-            {moreOpen && (
-              <div className="social-more-menu" role="menu">
-                {post.handle !== currentUsername && (
-                  <button
-                    type="button"
-                    role="menuitem"
-                    onClick={() => {
-                      onToggleFollow(post.handle)
-                      setMoreOpen(false)
-                    }}
-                  >
-                    {isFollowed ? `Unfollow @${post.handle}` : `Follow @${post.handle}`}
-                  </button>
-                )}
-                <button
-                  type="button"
-                  role="menuitem"
-                  onClick={() => {
-                    onToggleAction(post.id, 'saved')
-                    setMoreOpen(false)
-                  }}
-                >
-                  {post.saved ? 'Remove bookmark' : 'Save post'}
-                </button>
-                <button
-                  type="button"
-                  role="menuitem"
-                  onClick={() => {
-                    const url = `${window.location.origin}/threads?post=${encodeURIComponent(post.id)}`
-                    void navigator.clipboard?.writeText(url)
-                    onNotify?.('Link permanen disalin!')
-                    setMoreOpen(false)
-                  }}
-                >
-                  Copy link
-                </button>
-                {post.handle === currentUsername && (
-                  <button
-                    type="button"
-                    role="menuitem"
-                    className="danger-text"
-                    onClick={() => {
-                      setMoreOpen(false)
-                      onDeletePost(post.id)
-                    }}
-                  >
-                    Delete post
-                  </button>
-                )}
-                {post.handle !== currentUsername && isDev && onDevDeletePost && (
-                  <button
-                    type="button"
-                    role="menuitem"
-                    className="danger-text"
-                    onClick={() => {
-                      setMoreOpen(false)
-                      onDevDeletePost(post.id)
-                    }}
-                  >
-                    Dev Delete
-                  </button>
-                )}
-                {post.handle !== currentUsername && onReportPost && (
-                  <button
-                    type="button"
-                    role="menuitem"
-                    className="danger-text"
-                    onClick={() => {
-                      setMoreOpen(false)
-                      onReportPost(post.id)
-                    }}
-                  >
-                    Report
-                  </button>
-                )}
-              </div>
-            )}
-          </div>
-          )}
         </div>
+
+        {contextMenu && (
+          <div className="social-context-backdrop" onClick={() => setContextMenu(null)}>
+            <div
+              className="social-context-menu"
+              role="menu"
+              aria-label="Thread actions"
+              style={{ left: contextMenu.x, top: contextMenu.y }}
+              onClick={(event) => event.stopPropagation()}
+            >
+              {post.handle === currentUsername && (
+                <>
+                  <button type="button" role="menuitem" onClick={() => { setContextMenu(null); onNotify?.('Edit Threads akan tersedia setelah integrasi backend selesai.') }}>Edit Threads</button>
+                  <button type="button" role="menuitem" className="danger-text" onClick={() => { setContextMenu(null); onDeletePost(post.id) }}>Delete Threads</button>
+                </>
+              )}
+              {post.handle !== currentUsername && onReportPost && (
+                <button type="button" role="menuitem" className="danger-text" onClick={() => { setContextMenu(null); onReportPost(post.id) }}>Report Threads</button>
+              )}
+              <button type="button" role="menuitem" onClick={() => void copyPostLink()}>Copy link</button>
+              <button type="button" role="menuitem" onClick={() => { setContextMenu(null); onToggleReplyForm(post.id) }}>Reply / Comment</button>
+            </div>
+          </div>
+        )}
 
         {post.text && (
           <p className="social-post-copy">
