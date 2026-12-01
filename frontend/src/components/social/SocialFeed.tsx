@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState, type FormEvent, type RefObject } from 'react'
+import { useEffect, useMemo, useRef, useState, type FormEvent, type RefObject } from 'react'
 import { extractHashtags } from '../common/TaggedText'
 import type { MentionCandidate } from '../common/TagAutocomplete'
 import { SocialComposer, type SocialPublishPayload, type SocialReplyPayload } from './SocialComposer'
@@ -10,7 +10,7 @@ const tabs: { id: SocialTab; label: string }[] = [
   { id: 'for-you', label: 'Saran' },
   { id: 'following', label: 'Mengikuti' },
   { id: 'latest', label: 'Teman' },
-  { id: 'saved', label: 'Microseries' },
+  { id: 'saved', label: 'Tersimpan' },
 ]
 
 interface SocialFeedProps {
@@ -79,6 +79,7 @@ export function SocialFeed({
   const [replyDraft, setReplyDraft] = useState('')
   const [activeTagFilter, setActiveTagFilter] = useState<string | null>(null)
   const [mobileNavHidden, setMobileNavHidden] = useState(false)
+  const tabsContainerRef = useRef<HTMLDivElement | null>(null)
   const scrollContainerRef = useRef<HTMLDivElement | null>(null)
   const lastScrollTopRef = useRef(0)
   const scrollDirectionRef = useRef<'up' | 'down' | null>(null)
@@ -110,6 +111,15 @@ export function SocialFeed({
 
     lastScrollTopRef.current = nextTop
   }
+
+  useEffect(() => {
+    const container = tabsContainerRef.current
+    const activeTab = container?.querySelector<HTMLButtonElement>('button[aria-selected="true"]')
+    if (!container || !activeTab) return
+
+    const targetLeft = activeTab.offsetLeft - (container.clientWidth - activeTab.offsetWidth) / 2
+    container.scrollTo({ left: targetLeft, behavior: 'smooth' })
+  }, [socialTab])
 
   const hashtags = useMemo(() => extractHashtags(posts), [posts])
 
@@ -241,9 +251,7 @@ export function SocialFeed({
           )}
         </div>
 
-        {!focusedPostId && <div className="social-feed-tabs" role="tablist" aria-label="Timeline filter">
-          <span className="social-feed-live" aria-hidden="true">LIVE</span>
-          <span className="social-feed-location">Batanghari</span>
+        {!focusedPostId && <div className="social-feed-tabs" ref={tabsContainerRef} role="tablist" aria-label="Timeline filter">
           {(readOnly ? tabs.filter((t) => t.id === 'for-you' || t.id === 'latest') : tabs).map((tab) => (
             <button
               type="button"
