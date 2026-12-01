@@ -7259,12 +7259,16 @@ button.text-tag:hover {
     grid-template-rows: 56px minmax(0, 1fr) var(--mobile-tabs-dock-height) !important;
   }
 
+  /* Keep the topbar's grid track reserved even though its contents are hidden.
+     Otherwise the feed collapses into row 1 and the mobile dock jumps to row 2. */
   .app-shell.view-social .workspace {
-    grid-template-rows: 0 minmax(0, 1fr) var(--mobile-tabs-dock-height) !important;
+    grid-template-rows: 56px minmax(0, 1fr) var(--mobile-tabs-dock-height) !important;
   }
 
   .app-shell.view-social .topbar {
-    display: none !important;
+    display: flex !important;
+    visibility: hidden !important;
+    pointer-events: none !important;
   }
 
   .app-shell .mobile-tabs,
