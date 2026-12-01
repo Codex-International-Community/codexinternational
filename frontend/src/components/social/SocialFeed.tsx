@@ -81,18 +81,31 @@ export function SocialFeed({
   const [mobileNavHidden, setMobileNavHidden] = useState(false)
   const scrollContainerRef = useRef<HTMLDivElement | null>(null)
   const lastScrollTopRef = useRef(0)
+  const scrollDirectionRef = useRef<'up' | 'down' | null>(null)
+  const directionStartTopRef = useRef(0)
   const dragStartXRef = useRef<number | null>(null)
 
   const handleFeedScroll = () => {
     const nextTop = scrollContainerRef.current?.scrollTop ?? 0
-    const delta = nextTop - lastScrollTopRef.current
+    const previousTop = lastScrollTopRef.current
+    const direction = nextTop > previousTop ? 'down' : nextTop < previousTop ? 'up' : null
 
     if (nextTop < 24) {
       setMobileNavHidden(false)
-    } else if (delta > 5) {
-      setMobileNavHidden(true)
-    } else if (delta < -5) {
-      setMobileNavHidden(false)
+      scrollDirectionRef.current = null
+      directionStartTopRef.current = nextTop
+    } else if (direction) {
+      if (scrollDirectionRef.current !== direction) {
+        scrollDirectionRef.current = direction
+        directionStartTopRef.current = previousTop
+      }
+
+      const distanceInDirection = Math.abs(nextTop - directionStartTopRef.current)
+      if (direction === 'down' && distanceInDirection >= 18) {
+        setMobileNavHidden(true)
+      } else if (direction === 'up' && distanceInDirection >= 12) {
+        setMobileNavHidden(false)
+      }
     }
 
     lastScrollTopRef.current = nextTop
