@@ -7798,3 +7798,61 @@ button.text-tag:hover {
     animation: none !important;
   }
 }
+
+
+/* Restore the previous Threads composer layout; keep only a divider before action buttons. */
+@media (max-width: 767px) {
+  .app-shell.view-social .social-composer,
+  .app-shell.view-social .social-composer--reply {
+    right: 10px !important;
+    left: 10px !important;
+    padding: 8px 10px !important;
+    gap: 8px !important;
+    border: 1px solid var(--line) !important;
+    border-radius: 18px !important;
+    background: var(--surface2, var(--surface)) !important;
+    box-shadow: 0 4px 18px rgba(0, 0, 0, .2) !important;
+  }
+
+  .app-shell.view-social .social-compose-main {
+    align-items: center !important;
+    gap: 8px !important;
+  }
+
+  .app-shell.view-social .social-compose-main > .avatar {
+    display: block !important;
+    flex: 0 0 34px !important;
+    width: 34px !important;
+    height: 34px !important;
+  }
+
+  .app-shell.view-social .social-compose-body {
+    min-height: 48px !important;
+    padding: 5px 6px 5px 12px !important;
+    border: 0 !important;
+    border-right: 1px solid var(--line) !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+  }
+
+  .app-shell.view-social .social-compose-content textarea {
+    min-height: 34px !important;
+    max-height: 90px !important;
+    padding: 7px 2px !important;
+    font-size: 13px !important;
+    line-height: 1.35 !important;
+  }
+
+  .app-shell.view-social .social-compose-mobile-actions {
+    gap: 5px !important;
+    margin-left: 6px !important;
+  }
+
+  .app-shell.view-social .social-compose-plus-btn,
+  .app-shell.view-social .social-compose-mobile-send {
+    width: 34px !important;
+    height: 34px !important;
+    flex-basis: 34px !important;
+  }
+}
