@@ -28,12 +28,20 @@ TMP_FILE="${BACKUP_FILE}.tmp"
 R2_KEY="backups/postgres/$(basename "${BACKUP_FILE}")"
 
 echo "[backup-db] Dumping ${PG_DB} from container ${CONTAINER_NAME}..."
-docker exec "${CONTAINER_NAME}" pg_dump -U "${PG_USER}" -d "${PG_DB}" --no-owner --no-acl | gzip -9 > "${TMP_FILE}"
+docker exec "${CONTAINER_NAME}" pg_dump -U "${PG_USER}" -d "${PG_DB}" --no-owner --no-acl | gzip -9n > "${TMP_FILE}"
 
 if [[ ! -s "${TMP_FILE}" ]]; then
   rm -f "${TMP_FILE}"
   echo "[backup-db] ERROR: backup file is empty" >&2
   exit 1
+fi
+
+HASH_FILE="${BACKUP_DIR}/.last_backup.sha256"
+NEW_HASH="$(sha256sum "${TMP_FILE}" | awk '{print $1}')"
+if [[ -f "${HASH_FILE}" ]] && [[ "$(cat "${HASH_FILE}")" == "${NEW_HASH}" ]]; then
+  rm -f "${TMP_FILE}"
+  echo "[backup-db] No database changes detected; skipping backup"
+  exit 0
 fi
 
 mv "${TMP_FILE}" "${BACKUP_FILE}"
@@ -112,6 +120,7 @@ with urllib.request.urlopen(req, timeout=120) as resp:
         raise RuntimeError(f"R2 upload failed with status {resp.status}")
 PY
 
+echo "${NEW_HASH}" > "${HASH_FILE}"
 echo "[backup-db] Uploaded to R2: ${R2_KEY}"
-find "${BACKUP_DIR}" -type f -name "*.sql.gz" -mtime +"${RETENTION_DAYS}" -delete
-echo "[backup-db] Pruned local backups older than ${RETENTION_DAYS} days"
+ls -1t "${BACKUP_DIR}"/*.sql.gz 2>/dev/null | tail -n +4 | xargs -r rm -f
+echo "[backup-db] Kept latest 3 local backups"
