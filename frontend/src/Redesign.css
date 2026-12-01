@@ -3614,32 +3614,12 @@ dialog.modal {
 }
 
 
-/* Threads mobile feed: fixed navigation dock and composer share one stable viewport edge. */
+/* Threads mobile feed layout and navigation reveal handle. */
 @media (max-width: 767px) {
-  .view-social .workspace {
-    /* Inline-size containment creates a containing block for fixed descendants.
-       Disable it so the composer and dock stay anchored to the phone viewport. */
-    container-type: normal;
-    container-name: none;
-    height: 100dvh;
-    grid-template-rows: 56px minmax(0, 1fr) 0;
-  }
-
-  .view-social .mobile-tabs {
-    position: fixed;
-    z-index: 35;
-    right: 0;
-    bottom: 0;
-    left: 0;
-    width: 100%;
-    transition:
-      transform 280ms cubic-bezier(.22, .75, .25, 1),
-      opacity 200ms ease;
-    will-change: transform, opacity;
-  }
-
   .view-social .social-layout {
-    padding-bottom: 0;
+    min-height: 0;
+    padding: 0;
+    overscroll-behavior: contain;
     scroll-padding-bottom: 190px;
   }
 
@@ -3649,63 +3629,6 @@ dialog.modal {
 
   .view-social .social-feed-column {
     padding: 10px 14px 190px;
-  }
-
-  .view-social .social-composer {
-    position: fixed;
-    z-index: 36;
-    left: 50%;
-    bottom: var(--mobile-tabs-dock-height, 62px);
-    width: min(calc(100vw - 20px), 692px);
-    max-height: min(34dvh, 260px);
-    margin: 0;
-    padding: 10px 11px 9px;
-    border-radius: 14px 14px 14px 5px;
-    background-color: var(--surface, #18181B) !important;
-    background-image: none;
-    opacity: 1;
-    backdrop-filter: none;
-    -webkit-backdrop-filter: none;
-    border: 1px solid var(--line);
-    box-shadow: 0 8px 28px rgba(0, 0, 0, .38);
-    transform: translateX(-50%);
-    transition:
-      bottom 280ms cubic-bezier(.22, .75, .25, 1),
-      box-shadow 220ms ease;
-  }
-
-  .view-social .social-composer > .avatar {
-    width: 34px;
-    height: 34px;
-  }
-
-  .view-social .social-compose-body textarea {
-    min-height: 48px;
-    max-height: 90px;
-    padding-bottom: 6px;
-    resize: none;
-  }
-
-  .view-social .social-compose-footer {
-    gap: 8px;
-    padding-top: 8px;
-  }
-
-  .view-social .social-compose-tools {
-    min-width: 0;
-    gap: 8px;
-    flex-wrap: wrap;
-  }
-
-  .view-social .social-compose-footer button {
-    flex: 0 0 auto;
-    height: 34px;
-    padding-inline: 11px;
-  }
-
-  .view-social .social-feed-tabs {
-    margin-top: 2px;
-    top: 0;
   }
 
   .view-social .social-nav-edge-handle {
@@ -3719,9 +3642,7 @@ dialog.modal {
     height: 64px;
     padding: 0;
     border: 0;
-    border-radius: 0 12px 12px 0;
     background: transparent;
-    touch-action: pan-y;
     cursor: grab;
   }
 
@@ -3729,21 +3650,9 @@ dialog.modal {
     display: block;
     width: 4px;
     height: 34px;
-    border-radius: 999px;
+    border-radius: 4px;
     background: rgba(255, 255, 255, .88);
-    box-shadow: 0 0 10px rgba(255, 255, 255, .18);
   }
-
-  .view-social .workspace:has(.social-layout[data-mobile-nav-hidden="true"]) .mobile-tabs {
-    opacity: 0;
-    transform: translate3d(0, 100%, 0);
-    pointer-events: none;
-  }
-
-  .view-social .workspace:has(.social-layout[data-mobile-nav-hidden="true"]) .social-composer {
-    bottom: 0;
-  }
-
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -3944,82 +3853,81 @@ dialog.modal {
 }
 
 
-/* Keep the mobile composer aligned directly above the navigation dock. */
+/* One mobile Threads dock: the navigation and composer share a single viewport edge. */
 @media (max-width: 767px) {
+  .view-social .workspace {
+    container-type: normal;
+    container-name: none;
+    height: 100dvh;
+    min-height: 0;
+    grid-template-rows: 56px minmax(0, 1fr) 0;
+    --mobile-tabs-dock-height: calc(54px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .view-social .workspace-body,
+  .view-social .workspace-body > .chat-panel {
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  .view-social .social-layout {
+    height: 100%;
+    min-height: 0;
+    padding: 0;
+    scroll-padding-bottom: 190px;
+  }
+
   .view-social .mobile-tabs {
+    position: fixed;
+    z-index: 35;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    width: 100%;
+    height: var(--mobile-tabs-dock-height);
+    min-height: var(--mobile-tabs-dock-height);
+    box-sizing: border-box;
+    padding: 5px 3px max(5px, env(safe-area-inset-bottom, 0px));
     opacity: 1;
     transform: translate3d(0, 0, 0);
+    transition: transform 240ms ease, opacity 180ms ease;
+    will-change: transform, opacity;
     pointer-events: auto;
+  }
+
+  .view-social .social-composer,
+  .view-social .social-composer--reply {
+    position: fixed;
+    z-index: 36;
+    right: 0;
+    bottom: var(--mobile-tabs-dock-height);
+    left: 0;
+    width: auto;
+    max-width: none;
+    box-sizing: border-box;
+    margin: 0;
+    border-right: 0;
+    border-bottom: 0;
+    border-left: 0;
+    border-radius: 0;
+    transform: none;
+    background: var(--surface);
+    background-image: none;
+  }
+
+  .view-social .social-composer--reply {
+    border-top: 2px solid var(--accent-solid);
   }
 
   .view-social .workspace:has(.social-layout[data-mobile-nav-hidden="true"]) .mobile-tabs {
     opacity: 0;
-    transform: translate3d(0, 100%, 0);
+    transform: translate3d(0, calc(100% + 1px), 0);
     pointer-events: none;
   }
 
-  .view-social .social-composer {
-    bottom: var(--mobile-tabs-dock-height, 62px);
-  }
-
-  .view-social .workspace:has(.social-layout[data-mobile-nav-hidden="true"]) .social-composer {
-    bottom: 0;
-  }
-
-  .view-social .social-composer--reply {
-    bottom: var(--mobile-tabs-dock-height, 62px);
-  }
-
-  .view-social .workspace:has(.social-layout[data-mobile-nav-hidden="true"]) .social-composer--reply {
-    bottom: 0;
-  }
-
-  .view-social .social-reply-composer-wrap {
-    position: fixed;
-    z-index: 100;
-    right: 10px;
-    bottom: 0;
-    left: 10px;
-    width: auto;
-    max-width: 692px;
-    margin: 0 auto;
-    padding: 7px;
-    border: 1px solid var(--line);
-    border-radius: 16px 16px 0 0;
-    background: var(--surface);
-    box-shadow: 0 -8px 28px rgba(0, 0, 0, .34);
-  }
-
-  .view-social .social-reply-form {
-    gap: 7px;
-    margin: 0;
-    padding: 5px 6px;
-    border: 0;
-    border-radius: 12px;
-    background: transparent;
-  }
-
-  .view-social .social-reply-form textarea {
-    min-height: 38px;
-    max-height: 96px;
-    font-size: 16px;
-  }
-}
-
-
-/* Reply uses the same fixed composer dock; only its visual state changes. */
-@media (min-width: 768px) {
-  .view-social .social-composer--reply {
-    display: none;
-  }
-}
-
-@media (max-width: 767px) {
-  .view-social .social-composer--reply {
-    bottom: var(--mobile-tabs-dock-height, 62px);
-    border-top: 2px solid var(--accent-solid);
-  }
-
+  .view-social .workspace:has(.social-layout[data-mobile-nav-hidden="true"]) .social-composer,
   .view-social .workspace:has(.social-layout[data-mobile-nav-hidden="true"]) .social-composer--reply {
     bottom: 0;
   }
@@ -4029,7 +3937,7 @@ dialog.modal {
     margin: 0 0 4px 2px;
     color: var(--accent);
     font-size: 11px;
-    font-weight: 650;
+    font-weight: 600;
   }
 
   .view-social .social-post .social-reply-composer-wrap {
@@ -4037,59 +3945,16 @@ dialog.modal {
   }
 }
 
-
-/* Final mobile Threads dock alignment: match the regular 54px navigation row
-   and let the composer meet the viewport edges without side gutters. */
-@media (max-width: 767px) {
-  .view-social .workspace {
-    container-type: normal;
-    container-name: none;
-    height: 100dvh;
-    grid-template-rows: 56px minmax(0, 1fr) 0;
-    --mobile-tabs-dock-height: calc(54px + env(safe-area-inset-bottom, 0px));
+@media (min-width: 768px) {
+  .view-social .social-composer--reply {
+    display: none;
   }
+}
 
-  .view-social .mobile-tabs {
-    position: fixed;
-    z-index: 35;
-    right: 0;
-    bottom: 0;
-    left: 0;
-    width: 100%;
-    height: var(--mobile-tabs-dock-height);
-    min-height: var(--mobile-tabs-dock-height);
-    box-sizing: border-box;
-    padding: 5px 3px max(5px, env(safe-area-inset-bottom, 0px));
-    transition:
-      transform 280ms cubic-bezier(.22, .75, .25, 1),
-      opacity 200ms ease;
-    will-change: transform, opacity;
-  }
-
+@media (prefers-reduced-motion: reduce) {
+  .view-social .mobile-tabs,
   .view-social .social-composer,
   .view-social .social-composer--reply {
-    position: fixed;
-    right: 0;
-    bottom: var(--mobile-tabs-dock-height);
-    left: 0;
-    width: 100%;
-    max-width: none;
-    box-sizing: border-box;
-    margin: 0;
-    border-radius: 0;
-    transform: none;
-  }
-
-  .view-social .workspace:has(.social-layout[data-mobile-nav-hidden="true"]) .social-composer,
-  .view-social .workspace:has(.social-layout[data-mobile-nav-hidden="true"]) .social-composer--reply {
-    bottom: 0;
-  }
-
-  .view-social .social-reply-composer-wrap {
-    right: 0;
-    left: 0;
-    width: 100%;
-    max-width: none;
-    border-radius: 0;
+    transition-duration: .01ms !important;
   }
 }
