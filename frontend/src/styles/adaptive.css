@@ -7656,3 +7656,145 @@ button.text-tag:hover {
     margin-top: 0 !important;
   }
 }
+
+
+/* ChatGPT-like floating composer bubble + native horizontal feed swipes. */
+@media (max-width: 767px) {
+  .app-shell.view-social .social-layout {
+    touch-action: pan-y;
+    overscroll-behavior-x: contain;
+  }
+
+  .app-shell.view-social .social-composer,
+  .app-shell.view-social .social-composer--reply {
+    position: fixed !important;
+    z-index: 42 !important;
+    right: 10px !important;
+    bottom: calc(var(--mobile-tabs-dock-height) + 9px) !important;
+    left: 10px !important;
+    display: flex !important;
+    width: auto !important;
+    max-width: none !important;
+    box-sizing: border-box !important;
+    margin: 0 !important;
+    padding: 7px 8px !important;
+    gap: 0 !important;
+    border: 1px solid var(--line) !important;
+    border-radius: 28px !important;
+    background: var(--surface2, var(--surface)) !important;
+    box-shadow: 0 5px 22px rgba(0, 0, 0, .24) !important;
+    transform: none !important;
+    transition: bottom 240ms cubic-bezier(.22, .75, .25, 1), box-shadow 180ms ease !important;
+  }
+
+  .app-shell.view-social .social-layout[data-mobile-nav-hidden="true"] .social-composer,
+  .app-shell.view-social .social-layout[data-mobile-nav-hidden="true"] .social-composer--reply {
+    bottom: 10px !important;
+  }
+
+  .app-shell.view-social .social-compose-main {
+    display: flex !important;
+    align-items: center !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    gap: 0 !important;
+  }
+
+  .app-shell.view-social .social-compose-main > .avatar {
+    display: none !important;
+  }
+
+  .app-shell.view-social .social-compose-body {
+    display: flex !important;
+    flex: 1 1 auto !important;
+    align-items: center !important;
+    min-width: 0 !important;
+    min-height: 40px !important;
+    padding: 0 4px 0 9px !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+  }
+
+  .app-shell.view-social .social-compose-content {
+    flex: 1 1 auto !important;
+    min-width: 0 !important;
+  }
+
+  .app-shell.view-social .social-compose-content textarea {
+    display: block !important;
+    width: 100% !important;
+    min-height: 38px !important;
+    max-height: 112px !important;
+    padding: 9px 0 !important;
+    border: 0 !important;
+    outline: 0 !important;
+    background: transparent !important;
+    color: var(--text) !important;
+    font-size: 14px !important;
+    line-height: 1.4 !important;
+    resize: none !important;
+    box-shadow: none !important;
+  }
+
+  .app-shell.view-social .social-compose-mobile-actions {
+    display: flex !important;
+    flex: 0 0 auto !important;
+    align-items: center !important;
+    gap: 6px !important;
+    margin-left: 5px !important;
+  }
+
+  .app-shell.view-social .social-compose-plus-btn,
+  .app-shell.view-social .social-compose-mobile-send {
+    display: grid !important;
+    width: 36px !important;
+    height: 36px !important;
+    flex: 0 0 36px !important;
+    place-items: center !important;
+    border: 0 !important;
+    border-radius: 50% !important;
+    -webkit-tap-highlight-color: transparent !important;
+  }
+
+  .app-shell.view-social .social-compose-plus-btn {
+    background: var(--surface) !important;
+    color: var(--muted) !important;
+  }
+
+  .app-shell.view-social .social-compose-mobile-send {
+    background: var(--accent-solid) !important;
+    color: #fff !important;
+  }
+
+  .app-shell.view-social .social-compose-plus-btn:active,
+  .app-shell.view-social .social-compose-mobile-send:active {
+    transform: scale(.94);
+  }
+
+  .app-shell.view-social .social-compose-replying {
+    margin: 0 0 2px !important;
+    font-size: 10px !important;
+  }
+
+  .app-shell.view-social .social-compose-picker-menu {
+    right: 42px !important;
+    bottom: calc(100% + 10px) !important;
+  }
+
+  .app-shell.view-social .social-post-list {
+    animation: threads-feed-swipe-in 210ms cubic-bezier(.2, .75, .25, 1);
+  }
+}
+
+@keyframes threads-feed-swipe-in {
+  from { opacity: .72; transform: translate3d(10px, 0, 0); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app-shell.view-social .social-post-list {
+    animation: none !important;
+  }
+}

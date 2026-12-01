@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type FormEvent, type RefObject } from 'react'
+import { useEffect, useMemo, useRef, useState, type FormEvent, type RefObject, type TouchEvent } from 'react'
 import { extractHashtags } from '../common/TaggedText'
 import type { MentionCandidate } from '../common/TagAutocomplete'
 import { SocialComposer, type SocialPublishPayload, type SocialReplyPayload } from './SocialComposer'
@@ -85,6 +85,37 @@ export function SocialFeed({
   const scrollDirectionRef = useRef<'up' | 'down' | null>(null)
   const directionStartTopRef = useRef(0)
   const dragStartXRef = useRef<number | null>(null)
+  const feedSwipeStartRef = useRef<{ x: number; y: number } | null>(null)
+
+  const handleFeedTouchStart = (event: TouchEvent<HTMLDivElement>) => {
+    const target = event.target as HTMLElement
+    if (target.closest('button, a, input, textarea, [contenteditable="true"], .social-feed-tabs')) {
+      feedSwipeStartRef.current = null
+      return
+    }
+    const touch = event.touches[0]
+    feedSwipeStartRef.current = touch ? { x: touch.clientX, y: touch.clientY } : null
+  }
+
+  const handleFeedTouchEnd = (event: TouchEvent<HTMLDivElement>) => {
+    const start = feedSwipeStartRef.current
+    feedSwipeStartRef.current = null
+    const touch = event.changedTouches[0]
+    if (!start || !touch) return
+
+    const deltaX = touch.clientX - start.x
+    const deltaY = touch.clientY - start.y
+    if (Math.abs(deltaX) < 68 || Math.abs(deltaX) < Math.abs(deltaY) * 1.25) return
+
+    const availableTabs = readOnly
+      ? tabs.filter((tab) => tab.id === 'for-you' || tab.id === 'latest')
+      : tabs
+    const currentIndex = availableTabs.findIndex((tab) => tab.id === socialTab)
+    const nextIndex = currentIndex + (deltaX < 0 ? 1 : -1)
+    if (nextIndex >= 0 && nextIndex < availableTabs.length) {
+      onTabChange(availableTabs[nextIndex].id)
+    }
+  }
 
   const handleFeedScroll = () => {
     const nextTop = scrollContainerRef.current?.scrollTop ?? 0
@@ -211,6 +242,8 @@ export function SocialFeed({
       className="social-layout"
       ref={scrollContainerRef}
       onScroll={handleFeedScroll}
+      onTouchStart={handleFeedTouchStart}
+      onTouchEnd={handleFeedTouchEnd}
       data-mobile-nav-hidden={mobileNavHidden ? 'true' : 'false'}
       data-reply-open={replyForId ? 'true' : 'false'}
     >
@@ -308,7 +341,7 @@ export function SocialFeed({
           </div>
         )}
 
-        <div className="social-post-list">
+        <div className="social-post-list" key={socialTab}>
           {visiblePosts.map((post) => (
             <SocialPostCard
               key={post.id}
