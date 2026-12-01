@@ -3958,3 +3958,19 @@ dialog.modal {
     transition-duration: .01ms !important;
   }
 }
+
+/* Fixed Threads controls must not inherit a containing block from route animations. */
+@media (max-width: 767px) {
+  .app-shell.view-social.page-transition-slide-forward > .workspace,
+  .app-shell.view-social.page-transition-slide-backward > .workspace {
+    transform: none !important;
+    will-change: auto !important;
+    backface-visibility: visible;
+  }
+
+  .app-shell.view-social.page-transition-slide-forward .chat-panel,
+  .app-shell.view-social.page-transition-slide-backward .chat-panel {
+    animation: none !important;
+    transform: none !important;
+  }
+}
