@@ -7356,3 +7356,140 @@ button.text-tag:hover {
     bottom: 0 !important;
   }
 }
+
+
+/* Unified mobile Threads header and navigation dock. */
+@media (max-width: 767px) {
+  .app-shell.view-social .workspace {
+    height: 100dvh !important;
+    min-height: 0 !important;
+    grid-template-rows: 56px minmax(0, 1fr) var(--mobile-tabs-dock-height) !important;
+  }
+
+  .app-shell.view-social .topbar {
+    display: flex !important;
+    visibility: hidden !important;
+    pointer-events: none !important;
+  }
+
+  .app-shell.view-social .workspace-body {
+    display: flex !important;
+    flex-direction: column;
+    min-width: 0;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  .app-shell.view-social .workspace-body > .chat-panel {
+    display: flex !important;
+    flex: 1 1 auto;
+    width: 100%;
+    min-width: 0;
+    min-height: 0;
+    overflow: hidden;
+    animation: none !important;
+    transform: none !important;
+  }
+
+  .app-shell.view-social .social-layout {
+    display: block;
+    flex: 1 1 auto;
+    width: 100%;
+    height: 100%;
+    min-width: 0;
+    min-height: 0;
+    overflow-x: hidden;
+    overflow-y: auto;
+  }
+
+  .app-shell.view-social .social-feed-column {
+    display: block;
+    width: 100%;
+    min-width: 0;
+    min-height: 100%;
+    box-sizing: border-box;
+    padding-top: 0;
+  }
+
+  .app-shell.view-social .social-feed-tabs {
+    position: sticky;
+    top: 0;
+    z-index: 30;
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 0;
+    width: auto;
+    min-height: 64px;
+    margin: 0 -14px;
+    padding: 0 max(16px, calc(50vw - 64px));
+    overflow-x: auto;
+    overflow-y: hidden;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+    background: var(--workspace);
+    border-bottom: 1px solid var(--line);
+    scroll-behavior: smooth;
+    scroll-snap-type: x mandatory;
+  }
+
+  .app-shell.view-social .social-feed-tabs::-webkit-scrollbar {
+    display: none;
+  }
+
+  .app-shell.view-social .social-feed-tabs button {
+    flex: 0 0 auto;
+    min-width: 104px;
+    height: 64px;
+    padding: 0 16px;
+    font-size: 15px;
+    font-weight: 650;
+    white-space: nowrap;
+    scroll-snap-align: center;
+    transition: color 180ms ease, opacity 180ms ease, transform 220ms ease;
+  }
+
+  .app-shell.view-social .social-feed-tabs button.active {
+    color: var(--text);
+    font-size: 16px;
+    font-weight: 800;
+    transform: scale(1.04);
+  }
+
+  .app-shell.view-social .mobile-tabs {
+    position: relative !important;
+    inset: auto !important;
+    align-self: stretch;
+    box-sizing: border-box;
+    display: grid !important;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    width: 100%;
+    height: var(--mobile-tabs-dock-height) !important;
+    min-height: var(--mobile-tabs-dock-height) !important;
+    margin: 0;
+    padding: 5px 7px max(7px, env(safe-area-inset-bottom, 0px)) !important;
+    transform: translate3d(0, 0, 0);
+    transition: transform 240ms ease, opacity 180ms ease;
+    will-change: transform;
+  }
+
+  .app-shell.view-social .mobile-tabs button {
+    min-height: 54px;
+    padding: 4px 3px;
+  }
+
+  .app-shell.view-social .workspace:has(.social-layout[data-mobile-nav-hidden="true"]) .mobile-tabs {
+    transform: translate3d(0, calc(100% + 1px), 0);
+    opacity: 0;
+    pointer-events: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app-shell.view-social .social-feed-tabs,
+  .app-shell.view-social .social-feed-tabs button,
+  .app-shell.view-social .mobile-tabs {
+    scroll-behavior: auto !important;
+    transition-duration: .01ms !important;
+  }
+}
