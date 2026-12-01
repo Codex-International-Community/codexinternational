@@ -8,10 +8,10 @@ use fred::{
     types::streams::XReadResponse,
 };
 use std::{sync::Arc, time::Duration};
-use tokio::time::sleep;
+use tokio::{sync::watch, time::sleep};
 const CONSUMER: &str = "pg_flusher_local";
 
-pub async fn run_message_flusher(state: Arc<AppState>) {
+pub async fn run_message_flusher(state: Arc<AppState>, mut shutdown: watch::Receiver<bool>) {
     // Use a dedicated Valkey connection for `XREADGROUP BLOCK 0` so blocking
     // stream reads never stall commands on the shared `state.valkey` pool.
     let flusher_client = match state.build_valkey_client() {
@@ -57,11 +57,18 @@ pub async fn run_message_flusher(state: Arc<AppState>) {
                 continue;
             }
         }
+        if *shutdown.borrow() {
+            break;
+        }
         // Redis/Valkey returns a null reply when a finite BLOCK timeout expires without
         // new entries. fred's map helper cannot decode that null as XReadResponse, so
         // BLOCK 0 waits for the next entry and avoids spurious "Cannot convert to map" errors.
-        let fresh: Result<XReadResponse<String, String, String, String>, _> = flusher_client
-            .xreadgroup_map(
+        let fresh: Result<XReadResponse<String, String, String, String>, _> = tokio::select! {
+            _ = shutdown.changed() => {
+                tracing::info!("message flusher received shutdown signal");
+                break;
+            }
+            res = flusher_client.xreadgroup_map(
                 MESSAGE_GROUP,
                 CONSUMER,
                 Some(1000),
@@ -69,8 +76,8 @@ pub async fn run_message_flusher(state: Arc<AppState>) {
                 false,
                 MESSAGE_STREAM,
                 ">",
-            )
-            .await;
+            ) => res,
+        };
         match fresh {
             Ok(res) => {
                 let batch = flatten(res);

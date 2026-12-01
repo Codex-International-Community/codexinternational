@@ -769,3 +769,26 @@ codexinternational/
 | **Runnable Code Snippets & Diff** | `code_snippets`; `POST /api/v1/moat/snippets`, `GET /api/v1/moat/snippets/{id}`, `POST /api/v1/moat/snippets/{id}/ai-explain` | Lampiran kode/diff terstruktur (maks 32 KB) untuk **client-side Wasm Runner** (bahasa ditambah bertahap, broadcast hasil via `/ws` dengan `code_sha256` & batas payload 10 KB/200 baris) serta penjelasan diff berbasis AI. *(Planning fase lanjutan: Sandbox VM berbasis Fly.io Sprites untuk full-repo, termasuk kuota di `Super Server` dan dapat dibeli satuan).* |
 | **Skill Radar & Question Routing** | `user_skill_tags`, `help_radar_questions`; `GET/PUT /api/v1/moat/skills/me`, `POST/GET /api/v1/moat/radar/questions`, `POST /api/v1/moat/radar/questions/{id}/solve` | Pemetaan keahlian member (`opt_in`), pencocokan otomatis hingga 5 ahli saat pertanyaan dibuat, dan penambahan skor skill saat ditandai `SOLVED`. |
 | **Channel ↔ Threads Bridge** | `posts.source_channel_id`, `channels.resolution_post_id`, `channels.resolution_note`; `POST /api/v1/moat/channels/{id}/open-thread`, `GET/PUT/DELETE /api/v1/moat/channels/{id}/resolution` | Membuka topik diskusi baru di Threads langsung dari sebuah channel (*open topic*), serta menautkan channel ke postingan penyelesaian resmi (`resolution_post_id`). |
+
+---
+
+## P§11. Disaster Recovery (DR) & Resilience Architecture
+
+### P§11.1 Target RTO / RPO & Strategi Single-VPS
+
+- **Arsitektur DR Aktif (Backup & Restore):** Single VPS (PostgreSQL + Valkey + Rust Axum + Caddy) di balik **Cloudflare Tunnel** (`cloudflared`) dengan backup off-site ke **Cloudflare R2** (zero egress).
+- **RPO Aktif:** `<= 1 jam` via `deploy/backup/codexter-db-backup.timer` (`OnCalendar=hourly`) dan `deploy/backup/backup-db.sh` (skip upload jika hash SHA-256 `gzip -9n` identik; simpan 3 backup lokal terbaru).
+- **RTO Aktif:** ~30 menit – 2 jam (provision VPS baru → restore via `deploy/backup/restore-db.sh` → jalankan `cloudflared tunnel run --token <TOKEN>` tanpa perubahan DNS).
+- **Deploy DR-Aware (`ci-cd.yml`):** GitHub Actions mengirim `git bundle` ke VPS via SSH (port 22) sehingga proses deploy tidak bergantung pada koneksi outbound VPS ke `github.com:443`. Backend otomatis rollback ke `backend.prev` jika `/health/live` gagal pasca-restart, dan frontend memakai atomic swap `dist_next -> dist`.
+
+### P§11.2 Resilience Infrastruktur & Aplikasi
+
+- **Zero-Downtime Restart:** Caddy (`deploy/Caddyfile`) menggunakan `lb_try_duration 5s` dan `lb_try_interval 250ms` agar restart `codexter-backend` tidak mengembalikan `502 Bad Gateway`.
+- **Graceful Shutdown & Drain:** `backend/src/main.rs` mengirim sinyal `shutdown_rx` ke `run_message_flusher`, `run_counter_flusher`, `run_social_flusher`, dan `run_archive_and_media_cleaner`, lalu menunggu drain hingga 15 detik (`TimeoutStopSec=25` & `OOMScoreAdjust=-500` di `deploy/codexter-backend.service`).
+- **Disk Guard:** Container `postgres` dan `valkey` di `docker-compose.yml` dibatasi log rotation (`max-size: 10m`, `max-file: 3`).
+- **Roadmap DR & Resilience Lanjutan (Belum Dibutuhkan Saat Ini):**
+  - **PITR (WAL Archiving ke R2):** Streaming WAL via `WAL-G` atau `pgBackRest` jika RPO perlu diturunkan ke hitungan menit/detik.
+  - **Pilot Light / Warm Standby VPS:** VPS cadangan lintas provider/region dengan `cloudflared` siap pakai untuk target RTO `< 5 menit`.
+  - **Immutable R2 Backup:** Aktifkan R2 Object Lock / Lifecycle retention agar backup tidak dapat dihapus jika VPS terkena *compromise*.
+  - **Circuit Breaker, Bulkhead & Load Shedding:** Circuit breaker untuk panggilan eksternal (Turnstile, OAuth, R2, Lambda), `tower::limit::ConcurrencyLimitLayer` per grup route, serta *Exponential Backoff + Jitter* pada reconnect WebSocket client.
+  - **DLQ Replay & Restore Drill:** Tooling replay untuk `stream:messages:dlq` dan jadwal uji restore berkala dari R2 ke container PostgreSQL sementara.

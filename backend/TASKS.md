@@ -527,3 +527,22 @@ codexinternational/
 - [x] **Task 8.5 — Channel ↔ Threads Bridge (`backend/src/moat/bridge.rs`):**
   - Membuka postingan Threads langsung dari channel (`POST /api/v1/moat/channels/{id}/open-thread`, menyimpan `posts.source_channel_id`).
   - Menautkan channel ke postingan penyelesaian resmi (`GET/PUT/DELETE /api/v1/moat/channels/{id}/resolution`, menyimpan `channels.resolution_post_id` & `resolution_note`).
+
+---
+
+## FASE 9 — DISASTER RECOVERY (DR) & RESILIENCE (`PRD P§11`)
+
+- [x] **Task 9.1 — DR Deploy & Zero-Downtime Infra (`.github/workflows/ci-cd.yml`, `deploy/Caddyfile`, `deploy/codexter-backend.service`, `docker-compose.yml`):**
+  - Upload `git bundle` via SSH di CI/CD agar deploy tidak bergantung pada koneksi outbound VPS ke GitHub.
+  - Auto-rollback binary `backend.prev` jika `/health/live` gagal pasca-restart dan atomic frontend swap (`dist_next` → `dist`).
+  - Caddy retry (`lb_try_duration 5s`, `lb_try_interval 250ms`), Docker log rotation (`10m` × 3), serta `TimeoutStopSec=25` & `OOMScoreAdjust=-500`.
+- [x] **Task 9.2 — Hourly Deduplicated Backup & DR Restore Script (`deploy/backup/`):**
+  - `codexter-db-backup.timer` (`OnCalendar=hourly`), `backup-db.sh` (skip upload via `gzip -9n` + SHA-256 jika data tidak berubah; simpan 3 backup lokal terbaru), dan `restore-db.sh` untuk restore dari R2 atau file lokal.
+- [x] **Task 9.3 — Graceful Shutdown Semua Flusher (`backend/src/main.rs`, `chat/flusher.rs`, `social/flusher.rs`):**
+  - Propagasi `shutdown_rx` ke `run_message_flusher` dan `run_social_flusher` serta `tokio::join!` berbatas timeout 15 detik saat `SIGTERM`.
+- [ ] **Task 9.4 — Aktivasi Timer Backup & Restore Drill di VPS:**
+  - Install & enable `codexter-db-backup.service` + `codexter-db-backup.timer` di `/etc/systemd/system/`, aktifkan R2 Object Lock/Lifecycle retention, dan lakukan uji restore berkala.
+- [ ] **Task 9.5 — Application-Level Resilience (Circuit Breaker, Bulkhead & WS Jitter):**
+  - Circuit breaker + strict timeout untuk eksternal (Turnstile, OAuth, R2, Lambda), `ConcurrencyLimitLayer` / load shedding pada endpoint berat, *Exponential Backoff + Jitter* di reconnect `/ws` frontend, dan tooling replay `stream:messages:dlq`.
+- [ ] **Task 9.6 — DR Skala Lanjut (PITR & Warm Standby — Opsional saat Traffic Naik):**
+  - PostgreSQL WAL archiving ke R2 (`WAL-G` / `pgBackRest`) untuk RPO hitungan menit/detik dan VPS standby dengan `cloudflared` untuk RTO `< 5 menit`.

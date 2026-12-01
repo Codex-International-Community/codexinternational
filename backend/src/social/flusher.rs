@@ -4,7 +4,10 @@ use fred::{
     interfaces::{ClientLike, StreamsInterface},
     types::streams::XReadResponse,
 };
-use tokio::time::{interval, sleep};
+use tokio::{
+    sync::watch,
+    time::{interval, sleep},
+};
 
 use super::{
     protocol::SocialActionStreamRecord,
@@ -15,7 +18,7 @@ use crate::{error::AppError, state::AppState};
 const CONSUMER: &str = "social_pg_flusher_local";
 const FLUSH_INTERVAL: Duration = Duration::from_millis(500);
 
-pub async fn run_social_flusher(state: Arc<AppState>) {
+pub async fn run_social_flusher(state: Arc<AppState>, mut shutdown: watch::Receiver<bool>) {
     let flusher_client = match state.build_valkey_client() {
         Ok(client) => client,
         Err(e) => {
@@ -40,7 +43,10 @@ pub async fn run_social_flusher(state: Arc<AppState>) {
 
     let mut ticker = interval(FLUSH_INTERVAL);
     loop {
-        ticker.tick().await;
+        let shutting_down = tokio::select! {
+            _ = shutdown.changed() => true,
+            _ = ticker.tick() => *shutdown.borrow(),
+        };
 
         let pending: Result<XReadResponse<String, String, String, String>, _> = flusher_client
             .xreadgroup_map(
@@ -83,6 +89,10 @@ pub async fn run_social_flusher(state: Arc<AppState>) {
                 tracing::warn!(error = %e, "social action flush failed");
                 sleep(Duration::from_millis(250)).await;
             }
+        }
+        if shutting_down {
+            tracing::info!("social flusher drained and shutting down");
+            break;
         }
     }
 }
