@@ -1,4 +1,4 @@
-import { useEffect, useId, useMemo, useRef, useState, type FormEvent } from 'react'
+import { useEffect, useId, useRef, useState, type FormEvent } from 'react'
 import { useUsernameEditor } from '../../hooks/useUsernameEditor'
 import {
   setOrChangePassword,
@@ -106,7 +106,6 @@ export function SettingsModal({
 
   const [activeTab, setActiveTab] = useState<SettingsTab>(initialTab)
   const [mobileNavOpen, setMobileNavOpen] = useState(true)
-  const [navQuery, setNavQuery] = useState('')
   const [copyStatus, setCopyStatus] = useState<'idle' | 'copied' | 'failed'>('idle')
   const [uidBusy, setUidBusy] = useState(false)
   const [uidError, setUidError] = useState('')
@@ -130,7 +129,6 @@ export function SettingsModal({
   useEffect(() => {
     if (!open) return
     setActiveTab(initialTab)
-    setNavQuery('')
     setMobileNavOpen(true)
   }, [open, initialTab])
 
@@ -148,17 +146,6 @@ export function SettingsModal({
     window.addEventListener('keydown', handleKeyDown)
     return () => window.removeEventListener('keydown', handleKeyDown)
   }, [open, onClose])
-
-  const filteredGroups = useMemo(() => {
-    const q = navQuery.trim().toLowerCase()
-    if (!q) return NAV_GROUPS
-    return NAV_GROUPS.map((g) => ({
-      ...g,
-      items: g.items.filter(
-        (item) => item.label.toLowerCase().includes(q) || item.keywords.includes(q),
-      ),
-    })).filter((g) => g.items.length > 0)
-  }, [navQuery])
 
   if (!open) return null
 
@@ -294,8 +281,9 @@ export function SettingsModal({
         <aside className="settings-nav" aria-label="Settings navigation">
           <header className="settings-nav-mobile-header">
             <h2>Settings</h2>
-            <button type="button" className="share-close-btn" onClick={onClose} aria-label="Close settings">
-              <Icon name="close" size={16} />
+            <button type="button" className="settings-main-back" onClick={onClose} aria-label="Back">
+              <Icon name="arrowLeft" size={18} />
+              <span>Back</span>
             </button>
           </header>
           <div className="settings-profile-hero">
@@ -313,19 +301,8 @@ export function SettingsModal({
             </button>
           </div>
 
-          <div className="settings-nav-search">
-            <Icon name="search" size={14} />
-            <input
-              type="search"
-              value={navQuery}
-              onChange={(e) => setNavQuery(e.target.value)}
-              placeholder="Search settings"
-              aria-label="Search settings"
-            />
-          </div>
-
           <div className="settings-nav-groups">
-            {filteredGroups.map((group) => (
+            {NAV_GROUPS.map((group) => (
               <div key={group.group} className="settings-nav-group">
                 <span className="settings-nav-heading">{group.group}</span>
                 {group.items.map((item) => (
@@ -342,9 +319,6 @@ export function SettingsModal({
                 ))}
               </div>
             ))}
-            {filteredGroups.length === 0 && (
-              <p className="settings-nav-empty">No matching settings.</p>
-            )}
           </div>
 
           {onLogout && (
@@ -359,14 +333,11 @@ export function SettingsModal({
 
         <section className="settings-pane">
           <header className="settings-pane-header">
-            <button type="button" className="settings-mobile-back" onClick={() => setMobileNavOpen(true)} aria-label="Back to settings menu">
-              <Icon name="arrowLeft" size={17} />
-              <span>Settings</span>
+            <button type="button" className="settings-mobile-back" onClick={() => setMobileNavOpen(true)} aria-label="Back">
+              <Icon name="arrowLeft" size={18} />
+              <span>Back</span>
             </button>
             <h2>{activeTitle}</h2>
-            <button type="button" className="share-close-btn" onClick={onClose} aria-label="Close settings">
-              <Icon name="close" size={16} />
-            </button>
           </header>
 
           <div className="settings-pane-body">
