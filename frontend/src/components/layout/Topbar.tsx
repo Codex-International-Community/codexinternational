@@ -24,6 +24,7 @@ interface TopbarProps {
   onToggleSearch: () => void
   onOpenNotifications: () => void
   onOpenInbox: () => void
+  onOpenSettings?: () => void
   onCopyLink: () => void
 }
 
@@ -47,6 +48,7 @@ export function Topbar({
   onToggleSearch,
   onOpenNotifications,
   onOpenInbox,
+  onOpenSettings,
   onCopyLink,
 }: TopbarProps) {
   const [modeMenuOpen, setModeMenuOpen] = useState(false)
@@ -200,6 +202,11 @@ export function Topbar({
       </div>
 
       <div className="topbar-actions">
+        {isMobile && view === 'home' && onOpenSettings && (
+          <button type="button" className="topbar-settings-button" aria-label="Settings" title="Settings" onClick={onOpenSettings}>
+            <Icon name="settings" size={19} />
+          </button>
+        )}
         {view === 'discover' || view === 'social' ? null : view === 'channel' || view === 'dm' ? (
           <>
             {!isMobile && (
