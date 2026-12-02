@@ -8629,3 +8629,20 @@ button.text-tag:hover {
   filter: none !important;
   -webkit-filter: none !important;
 }
+
+
+/* Desktop Threads context menu: keep the selected post text crisp and readable. */
+@media (min-width: 768px) {
+  body .social-context-backdrop {
+    background: rgba(7, 9, 14, .12) !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+  }
+
+  body .social-post--context-active {
+    filter: none !important;
+    -webkit-filter: none !important;
+    transform: none !important;
+    text-shadow: none !important;
+  }
+}
