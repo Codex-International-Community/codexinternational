@@ -289,7 +289,7 @@ export function SettingsModal({
   }
 
   return (
-    <div className="modal-backdrop" role="dialog" aria-modal="true" aria-label="User Settings" onClick={onClose}>
+    <div className="modal-backdrop settings-modal-backdrop" role="dialog" aria-modal="true" aria-label="User Settings" onClick={onClose}>
       <div className={`modal-card settings-modal ${mobileNavOpen ? 'mobile-nav-open' : 'mobile-pane-open'}`} onClick={(e) => e.stopPropagation()}>
         <aside className="settings-nav" aria-label="Settings navigation">
           <header className="settings-nav-mobile-header">
@@ -298,17 +298,20 @@ export function SettingsModal({
               <Icon name="close" size={16} />
             </button>
           </header>
-          <button
-            type="button"
-            className="settings-nav-user"
-            onClick={() => { setActiveTab('profile'); setMobileNavOpen(false) }}
-          >
-            <Avatar user={currentUser} size="normal" />
-            <div className="settings-nav-user-copy">
-              <strong>{currentUser.name}</strong>
-              <span>Edit Profile</span>
-            </div>
-          </button>
+          <div className="settings-profile-hero">
+            <span className="settings-profile-hero-pattern" aria-hidden="true" />
+            <button
+              type="button"
+              className="settings-nav-user"
+              onClick={() => { setActiveTab('profile'); setMobileNavOpen(false) }}
+            >
+              <Avatar user={currentUser} size="large" />
+              <div className="settings-nav-user-copy">
+                <strong>{currentUser.name}</strong>
+                <span>@{authUser?.username ?? currentUser.name}</span>
+              </div>
+            </button>
+          </div>
 
           <div className="settings-nav-search">
             <Icon name="search" size={14} />
