@@ -170,7 +170,7 @@ jobs:
           git bundle create /tmp/prod.bundle HEAD
           git bundle verify /tmp/prod.bundle
           install -m 700 -d ~/.ssh
-          printf '%s\\n' "$VPS_SSH_KEY" > ~/.ssh/vps_key
+          printf '%s\n' "$VPS_SSH_KEY" > ~/.ssh/vps_key
           chmod 600 ~/.ssh/vps_key
 
           # Verify the uploaded bundle on the VPS and retry incomplete transfers.
