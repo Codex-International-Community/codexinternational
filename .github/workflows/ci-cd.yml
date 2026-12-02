@@ -166,11 +166,26 @@ jobs:
           VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
           VPS_PORT: ${{ secrets.VPS_PORT || 22 }}
         run: |
+          set -euo pipefail
           git bundle create /tmp/prod.bundle HEAD
+          git bundle verify /tmp/prod.bundle
           install -m 700 -d ~/.ssh
-          printf '%s\n' "$VPS_SSH_KEY" > ~/.ssh/vps_key
+          printf '%s\\n' "$VPS_SSH_KEY" > ~/.ssh/vps_key
           chmod 600 ~/.ssh/vps_key
-          scp -i ~/.ssh/vps_key -P "$VPS_PORT" -o StrictHostKeyChecking=no /tmp/prod.bundle "$VPS_USER@$VPS_HOST:/tmp/prod.bundle"
+
+          # Verify the uploaded bundle on the VPS and retry incomplete transfers.
+          for attempt in 1 2 3; do
+            scp -i ~/.ssh/vps_key -P "$VPS_PORT" -o StrictHostKeyChecking=no /tmp/prod.bundle "$VPS_USER@$VPS_HOST:/tmp/prod.bundle"
+            if ssh -i ~/.ssh/vps_key -p "$VPS_PORT" -o StrictHostKeyChecking=no "$VPS_USER@$VPS_HOST" 'git bundle verify /tmp/prod.bundle'; then
+              break
+            fi
+            if [ "$attempt" -eq 3 ]; then
+              echo "Uploaded Git bundle failed verification after 3 attempts."
+              exit 1
+            fi
+            sleep 2
+          done
+
           rm -f ~/.ssh/vps_key /tmp/prod.bundle
 
       - name: Deploy latest prod branch to VPS via SSH
