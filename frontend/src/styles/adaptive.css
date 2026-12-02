@@ -7993,3 +7993,285 @@ button.text-tag:hover {
 .social-context-menu button.danger-text {
   color: #ff7777 !important;
 }
+
+
+
+/* WhatsApp iPhone-inspired Settings drawer and profile landing. */
+@keyframes settings-drawer-enter {
+  from { opacity: .72; -webkit-transform: translate3d(100%, 0, 0); transform: translate3d(100%, 0, 0); }
+  to { opacity: 1; -webkit-transform: translate3d(0, 0, 0); transform: translate3d(0, 0, 0); }
+}
+@keyframes settings-screen-enter {
+  from { opacity: .7; -webkit-transform: translate3d(100%, 0, 0); transform: translate3d(100%, 0, 0); }
+  to { opacity: 1; -webkit-transform: translate3d(0, 0, 0); transform: translate3d(0, 0, 0); }
+}
+@media (max-width: 767px) {
+  .settings-modal-backdrop {
+    display: block !important;
+    padding: 0 !important;
+    overflow: hidden;
+    background: rgba(0, 0, 0, .42) !important;
+    -webkit-backdrop-filter: blur(5px);
+    backdrop-filter: blur(5px);
+  }
+  .settings-modal {
+    position: absolute !important;
+    inset: 0 !important;
+    width: 100% !important;
+    height: 100dvh !important;
+    max-height: 100dvh !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    display: block !important;
+    overflow: hidden !important;
+    background: var(--side) !important;
+    box-shadow: none !important;
+    -webkit-animation: settings-drawer-enter 360ms cubic-bezier(.22,.78,.22,1) both;
+    animation: settings-drawer-enter 360ms cubic-bezier(.22,.78,.22,1) both;
+    will-change: transform;
+  }
+  .settings-nav,
+  .settings-pane {
+    position: absolute !important;
+    inset: 0 !important;
+    width: 100% !important;
+    height: 100% !important;
+    min-height: 0 !important;
+    border: 0 !important;
+    overflow: hidden !important;
+    -webkit-transition: -webkit-transform 360ms cubic-bezier(.22,.78,.22,1), opacity 300ms ease;
+    transition: transform 360ms cubic-bezier(.22,.78,.22,1), opacity 300ms ease;
+    will-change: transform;
+  }
+  .settings-nav {
+    z-index: 1 !important;
+    display: flex !important;
+    gap: 0 !important;
+    padding: max(0px, env(safe-area-inset-top)) 0 max(10px, env(safe-area-inset-bottom)) !important;
+    background: var(--side) !important;
+    -webkit-transform: translate3d(0,0,0);
+    transform: translate3d(0,0,0);
+  }
+  .settings-modal.mobile-pane-open .settings-nav {
+    opacity: .72;
+    pointer-events: none;
+    -webkit-transform: translate3d(-18%,0,0) scale(.97);
+    transform: translate3d(-18%,0,0) scale(.97);
+  }
+  .settings-pane {
+    z-index: 2 !important;
+    display: flex !important;
+    background: var(--workspace) !important;
+    -webkit-transform: translate3d(100%,0,0);
+    transform: translate3d(100%,0,0);
+    box-shadow: -18px 0 44px rgba(0,0,0,.2);
+  }
+  .settings-modal.mobile-pane-open .settings-pane {
+    -webkit-transform: translate3d(0,0,0);
+    transform: translate3d(0,0,0);
+    -webkit-animation: settings-screen-enter 360ms cubic-bezier(.22,.78,.22,1) both;
+    animation: settings-screen-enter 360ms cubic-bezier(.22,.78,.22,1) both;
+  }
+  .settings-nav-mobile-header {
+    display: flex !important;
+    align-items: center;
+    justify-content: space-between;
+    flex: 0 0 54px !important;
+    min-height: 54px !important;
+    padding: 0 18px !important;
+    border-bottom: 1px solid var(--line) !important;
+    background: var(--side);
+  }
+  .settings-nav-mobile-header h2 {
+    margin: 0;
+    font-size: 20px;
+    font-weight: 750;
+    letter-spacing: -.03em;
+  }
+  .settings-nav-mobile-header .share-close-btn {
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+  }
+  .settings-profile-hero {
+    position: relative;
+    display: flex;
+    flex: 0 0 224px;
+    align-items: center;
+    justify-content: center;
+    min-height: 224px;
+    margin: 0 14px 16px;
+    overflow: hidden;
+    border: 1px solid rgba(255,255,255,.08);
+    border-radius: 0 0 22px 22px;
+    background:
+      radial-gradient(circle at 18% 25%, rgba(117,102,208,.28), transparent 28%),
+      radial-gradient(circle at 82% 76%, rgba(67,160,190,.2), transparent 30%),
+      linear-gradient(145deg, #24232e, #17191f 58%, #20232a);
+  }
+  .settings-profile-hero-pattern {
+    position: absolute;
+    inset: 0;
+    opacity: .52;
+    pointer-events: none;
+    background-image:
+      radial-gradient(circle, rgba(255,255,255,.22) 1px, transparent 1.7px),
+      radial-gradient(circle, rgba(255,255,255,.12) 1px, transparent 1.7px);
+    background-position: 0 0, 13px 17px;
+    background-size: 28px 28px, 36px 36px;
+  }
+  .settings-profile-hero-pattern::before,
+  .settings-profile-hero-pattern::after {
+    position: absolute;
+    color: rgba(255,255,255,.24);
+    font-size: 25px;
+    letter-spacing: 18px;
+    white-space: nowrap;
+    content: "✦  ◇  ○  ✧  ⌘  ◌  ✦";
+  }
+  .settings-profile-hero-pattern::before {
+    top: 28px;
+    left: 10px;
+    -webkit-transform: rotate(-9deg);
+    transform: rotate(-9deg);
+  }
+  .settings-profile-hero-pattern::after {
+    right: -20px;
+    bottom: 25px;
+    -webkit-transform: rotate(8deg);
+    transform: rotate(8deg);
+  }
+  .settings-profile-hero .settings-nav-user {
+    position: relative;
+    z-index: 1;
+    display: flex !important;
+    flex: 0 0 auto !important;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    width: min(100%, 280px);
+    padding: 12px !important;
+    border: 0 !important;
+    background: transparent !important;
+    text-align: center;
+  }
+  .settings-profile-hero .avatar {
+    width: 82px;
+    height: 82px;
+    border: 3px solid rgba(255,255,255,.82);
+    box-shadow: 0 8px 28px rgba(0,0,0,.34);
+  }
+  .settings-profile-hero .settings-nav-user-copy {
+    align-items: center;
+    gap: 4px;
+  }
+  .settings-profile-hero .settings-nav-user-copy strong {
+    max-width: 240px;
+    color: #fff;
+    font-size: 19px;
+    font-weight: 750;
+  }
+  .settings-profile-hero .settings-nav-user-copy span {
+    color: rgba(255,255,255,.72);
+    font-size: 12px;
+  }
+  .settings-nav-search {
+    flex: 0 0 auto !important;
+    min-height: 44px;
+    margin: 0 16px 16px;
+    padding: 0 12px;
+    border-radius: 13px;
+    background: var(--surface) !important;
+  }
+  .settings-nav-groups {
+    flex: 1 1 auto !important;
+    min-height: 0;
+    overflow-x: hidden !important;
+    overflow-y: auto !important;
+    gap: 14px !important;
+    padding: 0 16px 16px !important;
+  }
+  .settings-nav-group {
+    gap: 5px !important;
+  }
+  .settings-nav-heading {
+    padding: 5px 4px 7px !important;
+    font-size: 10px;
+    letter-spacing: .09em;
+  }
+  .settings-nav-item {
+    display: flex;
+    align-items: center;
+    min-height: 52px !important;
+    padding: 0 13px !important;
+    border: 1px solid var(--line) !important;
+    border-radius: 13px !important;
+    background: var(--surface) !important;
+    font-size: 14px !important;
+  }
+  .settings-nav-item.active {
+    border-color: var(--accent-border) !important;
+    background: var(--accent-bg) !important;
+  }
+  .settings-nav-footer {
+    display: block !important;
+    flex: 0 0 auto !important;
+    padding: 10px 16px max(10px, env(safe-area-inset-bottom)) !important;
+    border-top: 1px solid var(--line);
+  }
+  .settings-nav-logout {
+    min-height: 48px !important;
+    border-radius: 12px;
+  }
+  .settings-pane-header {
+    flex: 0 0 58px !important;
+    min-height: 58px !important;
+    justify-content: flex-start !important;
+    gap: 12px !important;
+    padding: max(8px, env(safe-area-inset-top)) 14px 8px !important;
+    border-bottom: 1px solid var(--line);
+    background: var(--side);
+  }
+  .settings-mobile-back {
+    display: inline-flex !important;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 auto;
+    min-height: 40px !important;
+    padding: 0 8px !important;
+    border: 0 !important;
+    border-radius: 10px !important;
+    background: transparent !important;
+    color: var(--accent) !important;
+    font-size: 14px !important;
+    font-weight: 600;
+  }
+  .settings-pane-header h2 {
+    flex: 1;
+    min-width: 0;
+    font-size: 17px !important;
+    font-weight: 700;
+  }
+  .settings-pane-header > .share-close-btn {
+    display: none !important;
+  }
+  .settings-pane-body {
+    min-height: 0;
+    overflow-y: auto !important;
+    padding: 16px 16px max(28px, env(safe-area-inset-bottom)) !important;
+    -webkit-overflow-scrolling: touch;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .settings-modal,
+  .settings-nav,
+  .settings-pane {
+    -webkit-animation: none !important;
+    animation: none !important;
+    -webkit-transition: none !important;
+    transition: none !important;
+  }
+}
