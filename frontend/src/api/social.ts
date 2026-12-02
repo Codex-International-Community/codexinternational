@@ -291,7 +291,7 @@ export async function listSocialActivity(): Promise<SocialActivityItem[]> {
 
   return dtos.map((dto) => {
     const post = postDetails.get(dto.post_id)
-    const replyId = dto.id.includes(':') ? dto.id.slice(dto.id.indexOf(':') + 1) : ''
+    const replyId = dto.id.includes(':') ? dto.id.slice(dto.id.lastIndexOf(':') + 1) : ''
     const reply = dto.kind === 'reply' || dto.kind === 'reply_to_reply'
       ? post?.replies.find((candidate) => candidate.id === replyId)
       : undefined
