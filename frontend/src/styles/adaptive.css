@@ -8454,3 +8454,18 @@ button.text-tag:hover {
     box-sizing: border-box !important;
   }
 }
+
+
+/* Mobile profile banner: full-bleed to device edges, with soft lower corners. */
+@media (max-width: 767px) {
+  .settings-modal .settings-profile-hero {
+    width: 100% !important;
+    max-width: 100% !important;
+    margin: 0 0 16px !important;
+    box-sizing: border-box !important;
+    border-left: 0 !important;
+    border-right: 0 !important;
+    border-radius: 0 0 24px 24px !important;
+    overflow: hidden !important;
+  }
+}
