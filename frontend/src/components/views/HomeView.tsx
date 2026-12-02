@@ -19,6 +19,7 @@ interface HomeViewProps {
   people: User[]
   onOpenDm: (userId: string) => void
   onBrowsePeople: () => void
+  onOpenSettings?: () => void
   onNotify?: (message: string) => void
 }
 
@@ -35,7 +36,7 @@ function isRecentlyOnline(iso: string): boolean {
   return Date.now() - ts < 5 * 60 * 1000
 }
 
-export function HomeView({ conversations, people, onOpenDm, onNotify }: HomeViewProps) {
+export function HomeView({ conversations, people, onOpenDm, onOpenSettings, onNotify }: HomeViewProps) {
   const [activeTab, setActiveTab] = useState<FriendsTab>('friends')
   const [overview, setOverview] = useState<FriendsOverviewResponse>({
     friends: [],
@@ -220,13 +221,20 @@ export function HomeView({ conversations, people, onOpenDm, onNotify }: HomeView
               </button>
             ))}
           </nav>
+          <div className="friends-toolbar-actions">
+          {onOpenSettings && (
+            <button type="button" className="friends-settings-button" aria-label="Settings" title="Settings" onClick={onOpenSettings}>
+              <Icon name="settings" size={18} />
+            </button>
+          )}
           <button
             type="button"
-            className={`friends-add-button ${activeTab === 'add' ? 'selected' : ''}`}
+            className={`friends-add-button ${activeTab === 'add' ? 'selected' : ''}`
             onClick={() => setActiveTab((prev) => (prev === 'add' ? 'friends' : 'add'))}
           >
             Add Friend
           </button>
+          </div>
         </div>
 
         <div className="friends-content">
