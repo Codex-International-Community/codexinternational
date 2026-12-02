@@ -283,7 +283,7 @@ export function Topbar({
             </button>
           </>
         ) : null}
-        {isMobile && onOpenSettings && (
+        {isMobile && view === 'home' && onOpenSettings && (
           <button
             type="button"
             aria-label="Settings"
