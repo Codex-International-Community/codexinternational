@@ -8416,3 +8416,41 @@ button.text-tag:hover {
   from { transform: translate3d(100%,0,0); opacity: .92; }
   to { transform: translate3d(0,0,0); opacity: 1; }
 }
+
+
+/* Mobile Settings: keep the profile/settings surface attached to the screen edge. */
+@media (max-width: 767px) {
+  .settings-modal-backdrop {
+    inset: 0 !important;
+    padding: 0 !important;
+    overflow: hidden !important;
+  }
+  .settings-modal {
+    position: fixed !important;
+    inset: 0 0 0 auto !important;
+    width: 100vw !important;
+    max-width: 100vw !important;
+    height: 100dvh !important;
+    max-height: 100dvh !important;
+    margin: 0 !important;
+    box-sizing: border-box !important;
+    border-radius: 0 !important;
+    overflow: hidden !important;
+    transform: translate3d(0,0,0);
+    -webkit-animation: settings-drawer-enter 320ms cubic-bezier(.2,.75,.25,1) both !important;
+    animation: settings-drawer-enter 320ms cubic-bezier(.2,.75,.25,1) both !important;
+  }
+  .settings-modal .settings-nav,
+  .settings-modal .settings-pane {
+    inset: 0 !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    box-sizing: border-box !important;
+  }
+  .settings-profile-hero {
+    margin-left: 14px !important;
+    margin-right: 14px !important;
+    max-width: calc(100% - 28px) !important;
+    box-sizing: border-box !important;
+  }
+}
