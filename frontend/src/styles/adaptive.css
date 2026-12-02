@@ -8705,3 +8705,50 @@ button.text-tag:hover {
     width: min(210px, calc(100vw - 104px));
   }
 }
+
+
+/* Desktop Threads: keep the center feed tabs as the sole timeline navigation.
+   A duplicated tablist in the right activity rail should not be shown. */
+@media (min-width: 768px) {
+  .app-shell.view-social .social-right-panel .social-feed-tabs,
+  .app-shell.view-social .social-right-panel [role="tablist"] {
+    display: none !important;
+  }
+}
+
+/* Presence menu is rendered in the document layer so workspace stacking contexts
+   cannot cover it. Its coordinates are anchored to the Online/Idle trigger. */
+.profile-status-submenu--portal {
+  position: fixed !important;
+  z-index: 2147483000 !important;
+  width: 224px;
+  max-width: calc(100vw - 24px);
+  box-sizing: border-box;
+  margin: 0 !important;
+  padding: 7px !important;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  border: 1px solid var(--line);
+  border-radius: 13px;
+  background: var(--surface);
+  box-shadow: 0 18px 48px rgba(0, 0, 0, .42);
+}
+
+.profile-status-submenu--portal button {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-height: 42px;
+  padding: 7px 9px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--text);
+  text-align: left;
+}
+
+.profile-status-submenu--portal button:hover,
+.profile-status-submenu--portal button.active {
+  background: var(--surface2);
+}
