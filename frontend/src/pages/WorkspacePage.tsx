@@ -1677,7 +1677,6 @@ export function WorkspacePage({
             navigateView('notifications')
           }}
           onOpenInbox={() => navigateView('dm')}
-          onOpenSettings={() => openSettingsModal('account')}
           onCopyLink={() => void copyCurrentLink()}
         />
 
