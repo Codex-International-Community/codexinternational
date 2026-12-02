@@ -280,11 +280,10 @@ export function SettingsModal({
       <div className={`modal-card settings-modal ${mobileNavOpen ? 'mobile-nav-open' : 'mobile-pane-open'}`} onClick={(e) => e.stopPropagation()}>
         <aside className="settings-nav" aria-label="Settings navigation">
           <header className="settings-nav-mobile-header">
-            <h2>Settings</h2>
-            <button type="button" className="settings-main-back" onClick={onClose} aria-label="Back">
-              <Icon name="arrowLeft" size={18} />
-              <span>Back</span>
+            <button type="button" className="settings-main-back" onClick={onClose} aria-label="Close settings">
+              <Icon name="arrowLeft" size={20} />
             </button>
+            <h2>Settings</h2>
           </header>
           <div className="settings-profile-hero">
             <span className="settings-profile-hero-pattern" aria-hidden="true" />
@@ -297,6 +296,7 @@ export function SettingsModal({
               <div className="settings-nav-user-copy">
                 <strong>{currentUser.name}</strong>
                 <span>@{authUser?.username ?? currentUser.name}</span>
+                {authUser?.email && <span className="settings-profile-email">{authUser.email}</span>}
               </div>
             </button>
           </div>
@@ -335,7 +335,6 @@ export function SettingsModal({
           <header className="settings-pane-header">
             <button type="button" className="settings-mobile-back" onClick={() => setMobileNavOpen(true)} aria-label="Back">
               <Icon name="arrowLeft" size={18} />
-              <span>Back</span>
             </button>
             <h2>{activeTitle}</h2>
           </header>
