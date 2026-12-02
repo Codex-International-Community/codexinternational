@@ -24,7 +24,6 @@ interface TopbarProps {
   onToggleSearch: () => void
   onOpenNotifications: () => void
   onOpenInbox: () => void
-  onOpenSettings?: () => void
   onCopyLink: () => void
 }
 
@@ -48,7 +47,6 @@ export function Topbar({
   onToggleSearch,
   onOpenNotifications,
   onOpenInbox,
-  onOpenSettings,
   onCopyLink,
 }: TopbarProps) {
   const [modeMenuOpen, setModeMenuOpen] = useState(false)
