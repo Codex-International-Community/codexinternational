@@ -42,8 +42,22 @@ export function SocialAside({ activities = [] }: SocialAsideProps) {
                   <span>@{item.actorHandle}</span>
                   <time>{item.time}</time>
                 </div>
-                <small>{describeKind(item.kind)}</small>
-                {item.preview && <p>{item.preview}</p>}
+                <small>
+                  {describeKind(item.kind)}
+                  {item.sticker?.kind === 'gif' ? ' · sent a GIF' : item.sticker ? ' · sent a sticker' : item.media ? ' · sent media' : ''}
+                </small>
+                {item.sticker?.mediaUrl ? (
+                  <img className="social-activity-media" src={item.sticker.mediaUrl} alt={item.sticker.label || item.sticker.kind} loading="lazy" />
+                ) : item.media ? (
+                  /\.(mp4|webm|mov|m4v|ogg)(?:$|[?#])/i.test(item.media) ? (
+                    <video className="social-activity-media" src={item.media} aria-label={item.mediaAlt || 'Activity video'} controls muted playsInline preload="metadata" />
+                  ) : (
+                    <img className="social-activity-media" src={item.media} alt={item.mediaAlt || 'Activity photo'} loading="lazy" />
+                  )
+                ) : null}
+                {item.preview && !/^(?:[0-9a-f]{8}-[0-9a-f-]{20,}|[a-z0-9_-]{28,})$/i.test(item.preview.trim()) && (
+                  <p>{item.preview}</p>
+                )}
               </button>
             ))}
           </div>

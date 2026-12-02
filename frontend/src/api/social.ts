@@ -264,22 +264,49 @@ export interface SocialActivityDto {
 export interface SocialActivityItem {
   id: string
   postId: string
-  kind: 'reply' | 'like' | 'repost' | string
+  kind: 'reply' | 'reply_to_reply' | 'like' | 'repost' | string
   actorName: string
   actorHandle: string
   preview: string
+  media?: string
+  mediaAlt?: string
+  sticker?: SocialStickerRef
   time: string
 }
 
 export async function listSocialActivity(): Promise<SocialActivityItem[]> {
   const dtos = await apiRequest<SocialActivityDto[]>('/api/v1/social/activity')
-  return dtos.map((dto) => ({
-    id: dto.id,
-    postId: dto.post_id,
-    kind: dto.kind,
-    actorName: dto.actor_name,
-    actorHandle: dto.actor_handle,
-    preview: dto.preview,
-    time: formatRelativeTime(dto.created_at),
+  const postIds = [...new Set(dtos.map((dto) => dto.post_id))]
+  const postDetails = new Map<string, SocialPost>()
+
+  // The activity endpoint only returns text previews. Load each referenced post once
+  // so media-only replies can show their actual image, video, sticker or GIF.
+  await Promise.all(postIds.map(async (postId) => {
+    try {
+      postDetails.set(postId, await getSocialPost(postId))
+    } catch {
+      // Keep the activity entry usable even if an older/deleted post cannot be loaded.
+    }
   }))
+
+  return dtos.map((dto) => {
+    const post = postDetails.get(dto.post_id)
+    const replyId = dto.id.includes(':') ? dto.id.slice(dto.id.indexOf(':') + 1) : ''
+    const reply = dto.kind === 'reply' || dto.kind === 'reply_to_reply'
+      ? post?.replies.find((candidate) => candidate.id === replyId)
+      : undefined
+
+    return {
+      id: dto.id,
+      postId: dto.post_id,
+      kind: dto.kind,
+      actorName: dto.actor_name,
+      actorHandle: dto.actor_handle,
+      preview: reply?.text ?? dto.preview,
+      media: reply?.media ?? (reply ? undefined : post?.media),
+      mediaAlt: reply?.mediaAlt ?? (reply ? undefined : post?.mediaAlt),
+      sticker: reply?.sticker ?? (reply ? undefined : post?.sticker),
+      time: formatRelativeTime(dto.created_at),
+    }
+  })
 }

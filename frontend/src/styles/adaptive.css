@@ -8469,3 +8469,151 @@ button.text-tag:hover {
     overflow: hidden !important;
   }
 }
+
+
+/* Desktop presence selector: open the status choices beside the profile card. */
+@media (min-width: 768px) {
+  .profile-popover-status-wrap { position: relative; overflow: visible; }
+  .profile-status-submenu {
+    position: absolute;
+    top: 0;
+    left: calc(100% + 10px);
+    z-index: 240;
+    width: 224px;
+    margin: 0;
+    padding: 7px;
+    border: 1px solid var(--line);
+    border-radius: 13px;
+    background: var(--surface);
+    box-shadow: 0 16px 42px rgba(0, 0, 0, .32);
+  }
+  .profile-status-submenu button {
+    min-height: 42px;
+    padding: 7px 9px;
+    border-radius: 9px;
+    text-align: left;
+  }
+}
+
+/* Keep the presence marker circular in compact desktop friend rows. */
+.avatar > .status {
+  width: 10px !important;
+  min-width: 10px !important;
+  height: 10px !important;
+  aspect-ratio: 1 / 1;
+  box-sizing: border-box;
+  border-radius: 50% !important;
+}
+
+/* Desktop settings need an explicit close control in the pane header. */
+.settings-desktop-close {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  background: var(--surface2);
+  color: var(--muted);
+  cursor: pointer;
+  transition: background .16s ease, color .16s ease, border-color .16s ease;
+}
+.settings-desktop-close:hover {
+  border-color: var(--accent-border);
+  background: var(--accent-bg);
+  color: var(--text);
+}
+
+/* Mobile activity bubble follows the floating composer and stays behind it. */
+.social-mobile-activity { display: none; }
+
+@media (max-width: 767px) {
+  .settings-desktop-close { display: none !important; }
+
+  .social-mobile-activity {
+    display: block;
+    position: fixed;
+    right: 14px;
+    bottom: calc(var(--mobile-tabs-dock-height, 62px) + 76px);
+    z-index: 41;
+    pointer-events: none;
+  }
+  .social-mobile-activity[data-mobile-nav-hidden="true"] { bottom: 76px; }
+  .social-mobile-activity-toggle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 36px;
+    padding: 0 13px;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    background: var(--surface);
+    color: var(--text);
+    box-shadow: 0 6px 20px rgba(0, 0, 0, .2);
+    font-size: .76rem;
+    font-weight: 700;
+    pointer-events: auto;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .social-mobile-activity-dot {
+    width: 7px;
+    height: 7px;
+    flex: 0 0 7px;
+    border-radius: 50%;
+    background: var(--accent);
+  }
+  .social-mobile-activity-count {
+    display: grid;
+    place-items: center;
+    min-width: 18px;
+    height: 18px;
+    padding: 0 4px;
+    border-radius: 999px;
+    background: var(--accent-bg);
+    color: var(--accent);
+    font-size: .68rem;
+    font-variant-numeric: tabular-nums;
+  }
+  .social-mobile-activity-panel {
+    position: absolute;
+    right: 0;
+    bottom: calc(100% + 8px);
+    z-index: 40;
+    width: min(360px, calc(100vw - 24px));
+    max-height: min(48dvh, 390px);
+    overflow: auto;
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    background: var(--surface);
+    box-shadow: 0 14px 38px rgba(0, 0, 0, .3);
+    pointer-events: auto;
+  }
+  .social-mobile-activity-panel .social-right-panel {
+    display: flex !important;
+    max-height: min(48dvh, 390px);
+    padding: 13px;
+    overflow: auto;
+    border: 0;
+    background: transparent;
+  }
+  .social-mobile-activity-panel .social-aside-section {
+    padding: 0;
+    border: 0;
+  }
+  .social-mobile-activity-panel .social-aside-heading { margin-bottom: 10px; }
+}
+
+/* Activity media is shown as media, never as an opaque storage identifier. */
+.social-activity-media {
+  display: block;
+  width: min(100%, 220px);
+  max-height: 150px;
+  margin-top: 5px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--surface2);
+  object-fit: cover;
+}

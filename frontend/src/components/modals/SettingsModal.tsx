@@ -337,6 +337,9 @@ export function SettingsModal({
               <Icon name="arrowLeft" size={18} />
             </button>
             <h2>{activeTitle}</h2>
+            <button type="button" className="settings-desktop-close" onClick={onClose} aria-label="Close settings" title="Close settings">
+              <Icon name="close" size={18} />
+            </button>
           </header>
 
           <div className="settings-pane-body">

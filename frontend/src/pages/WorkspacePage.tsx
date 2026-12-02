@@ -1732,6 +1732,7 @@ export function WorkspacePage({
                 onOpenProfile={(userId) => void openProfile(userId)}
                 currentUsername={session.user.username}
                 posts={socialPosts}
+                activities={socialActivities}
                 socialTab={socialTab}
                 followedHandles={followedHandles}
                 composerRef={socialInputRef}
