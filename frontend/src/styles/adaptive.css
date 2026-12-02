@@ -8617,3 +8617,15 @@ button.text-tag:hover {
   background: var(--surface2);
   object-fit: cover;
 }
+
+
+/* Desktop and mobile Threads context menus must not blur the selected post. */
+.social-context-backdrop {
+  background: rgba(7, 9, 14, .14) !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+.social-post--context-active {
+  filter: none !important;
+  -webkit-filter: none !important;
+}
