@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import type { Theme } from '../../types/common'
 import type { User } from '../../types/chat'
 import { Avatar } from './Avatar'
@@ -43,7 +44,31 @@ export function ProfilePopover({
   onLogout,
 }: ProfilePopoverProps) {
   const [statusOpen, setStatusOpen] = useState(false)
+  const [statusPosition, setStatusPosition] = useState({ top: 0, left: 0 })
   const rootRef = useRef<HTMLDivElement>(null)
+  const statusButtonRef = useRef<HTMLButtonElement>(null)
+  const updateStatusPosition = useCallback(() => {
+    const rect = statusButtonRef.current?.getBoundingClientRect()
+    if (!rect) return
+    const width = 224
+    const gap = 12
+    const left = rect.right + gap + width <= window.innerWidth - 12
+      ? rect.right + gap
+      : Math.max(12, rect.left - width - gap)
+    setStatusPosition({ top: Math.max(12, Math.min(rect.top, window.innerHeight - 220)), left })
+  }, [])
+
+  useEffect(() => {
+    if (!statusOpen) return
+    updateStatusPosition()
+    const reposition = () => updateStatusPosition()
+    window.addEventListener('resize', reposition)
+    window.addEventListener('scroll', reposition, true)
+    return () => {
+      window.removeEventListener('resize', reposition)
+      window.removeEventListener('scroll', reposition, true)
+    }
+  }, [statusOpen, updateStatusPosition])
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
@@ -106,16 +131,20 @@ export function ProfilePopover({
           <button
             type="button"
             role="menuitem"
+            ref={statusButtonRef}
             aria-expanded={statusOpen}
-            onClick={() => setStatusOpen((prev) => !prev)}
+            onClick={() => {
+              if (!statusOpen) updateStatusPosition()
+              setStatusOpen((prev) => !prev)
+            }}
           >
             <span className={`profile-status-dot status-${activeStatus.id}`} aria-hidden="true" />
             <span>{activeStatus.label}</span>
             <Icon name="arrow" size={14} />
           </button>
 
-          {statusOpen && (
-            <div className="profile-status-submenu" role="menu" aria-label="Presence status">
+          {statusOpen && createPortal(
+            <div className="profile-status-submenu profile-status-submenu--portal" style={{ top: statusPosition.top, left: statusPosition.left }} role="menu" aria-label="Presence status">
               {USER_STATUS_OPTIONS.map((opt) => {
                 const active = opt.id === currentUser.status
                 return (
@@ -139,7 +168,8 @@ export function ProfilePopover({
                   </button>
                 )
               })}
-            </div>
+            </div>,
+            document.body,
           )}
         </div>
       </div>
