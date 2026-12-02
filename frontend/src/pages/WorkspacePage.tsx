@@ -1677,6 +1677,7 @@ export function WorkspacePage({
             navigateView('notifications')
           }}
           onOpenInbox={() => navigateView('dm')}
+          onOpenSettings={() => openSettingsModal('account')}
           onCopyLink={() => void copyCurrentLink()}
         />
 
@@ -1723,7 +1724,6 @@ export function WorkspacePage({
                 people={people}
                 onOpenDm={openDm}
                 onBrowsePeople={() => navigateView('people')}
-                onOpenSettings={() => openSettingsModal('account')}
                 onNotify={notify}
               />
             ) : view === 'social' ? (
