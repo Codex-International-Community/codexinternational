@@ -176,7 +176,7 @@ jobs:
           # Verify the uploaded bundle on the VPS and retry incomplete transfers.
           for attempt in 1 2 3; do
             scp -i ~/.ssh/vps_key -P "$VPS_PORT" -o StrictHostKeyChecking=no /tmp/prod.bundle "$VPS_USER@$VPS_HOST:/tmp/prod.bundle"
-            if ssh -i ~/.ssh/vps_key -p "$VPS_PORT" -o StrictHostKeyChecking=no "$VPS_USER@$VPS_HOST" 'git bundle verify /tmp/prod.bundle'; then
+            if ssh -i ~/.ssh/vps_key -p "$VPS_PORT" -o StrictHostKeyChecking=no "$VPS_USER@$VPS_HOST" 'set -e; rm -rf /tmp/prod-bundle-verify.git; git init --bare /tmp/prod-bundle-verify.git >/dev/null; git -C /tmp/prod-bundle-verify.git bundle verify /tmp/prod.bundle; rm -rf /tmp/prod-bundle-verify.git'; then
               break
             fi
             if [ "$attempt" -eq 3 ]; then
