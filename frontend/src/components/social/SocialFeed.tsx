@@ -10,8 +10,6 @@ import type { SocialPost, SocialTab } from '../../types/social'
 
 const tabs: { id: SocialTab; label: string }[] = [
   { id: 'for-you', label: 'Saran' },
-  { id: 'following', label: 'Mengikuti' },
-  { id: 'latest', label: 'Teman' },
   { id: 'saved', label: 'Tersimpan' },
 ]
 
