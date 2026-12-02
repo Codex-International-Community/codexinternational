@@ -276,18 +276,11 @@ export function SocialFeed({
         </button>
       )}
       <div className="social-feed-column">
-        <div className="social-heading">
-          <div>
-            <span className="social-kicker">THREADS</span>
-            <h1>
-              Threads
-            </h1>
-            <p>{focusedPostId ? 'A conversation shared with you.' : 'Share a thought, follow conversations, and see what people are talking about.'}</p>
-          </div>
-          {focusedPostId && (
+        {focusedPostId && (
+          <div className="social-heading social-heading--focused">
             <button type="button" onClick={onClearFocusedPost}>Back to Threads</button>
-          )}
-        </div>
+          </div>
+        )}
 
         {!focusedPostId && <div className="social-feed-tabs" ref={tabsContainerRef} role="tablist" aria-label="Timeline filter">
           {(readOnly ? tabs.filter((t) => t.id === 'for-you' || t.id === 'latest') : tabs).map((tab) => (
