@@ -1724,6 +1724,7 @@ export function WorkspacePage({
                 people={people}
                 onOpenDm={openDm}
                 onBrowsePeople={() => navigateView('people')}
+                onOpenSettings={() => openSettingsModal('account')}
                 onNotify={notify}
               />
             ) : view === 'social' ? (
