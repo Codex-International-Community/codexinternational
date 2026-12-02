@@ -283,16 +283,6 @@ export function Topbar({
             </button>
           </>
         ) : null}
-        {isMobile && view === 'home' && onOpenSettings && (
-          <button
-            type="button"
-            aria-label="Settings"
-            title="Settings"
-            onClick={onOpenSettings}
-          >
-            <Icon name="settings" />
-          </button>
-        )}
       </div>
     </header>
   )
