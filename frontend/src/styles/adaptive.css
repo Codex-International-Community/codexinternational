@@ -8646,3 +8646,62 @@ button.text-tag:hover {
     text-shadow: none !important;
   }
 }
+
+
+/* Profile presence selector: float beside the account card instead of expanding
+   inside it, so it stays above the active view and never pushes menu items. */
+.profile-popover-status-wrap {
+  position: relative;
+  z-index: 320;
+}
+
+.profile-popover-status-wrap:has(.profile-status-submenu) {
+  z-index: 321;
+}
+
+.profile-status-submenu {
+  position: absolute;
+  top: 0;
+  left: calc(100% + 12px);
+  z-index: 322;
+  width: 224px;
+  max-width: min(224px, calc(100vw - 32px));
+  box-sizing: border-box;
+  margin: 0;
+  padding: 6px;
+  gap: 3px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  box-shadow: 0 16px 42px rgba(0, 0, 0, .48);
+}
+
+.profile-status-submenu button {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-height: 42px;
+  padding: 7px 9px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text);
+  text-align: left;
+}
+
+.profile-status-submenu button:hover,
+.profile-status-submenu button.active {
+  background: var(--surface2);
+}
+
+.profile-popover,
+.rail-profile-popover {
+  overflow: visible !important;
+}
+
+@media (max-width: 767px) {
+  .profile-status-submenu {
+    left: calc(100% + 8px);
+    width: min(210px, calc(100vw - 104px));
+  }
+}
