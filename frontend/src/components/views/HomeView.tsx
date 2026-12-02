@@ -229,7 +229,7 @@ export function HomeView({ conversations, people, onOpenDm, onOpenSettings, onNo
           )}
           <button
             type="button"
-            className={`friends-add-button ${activeTab === 'add' ? 'selected' : ''}`
+            className={`friends-add-button ${activeTab === 'add' ? 'selected' : ''}`}
             onClick={() => setActiveTab((prev) => (prev === 'add' ? 'friends' : 'add'))}
           >
             Add Friend
