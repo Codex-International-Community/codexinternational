@@ -78,6 +78,7 @@ export function ProfilePopover({
       const target = event.target as HTMLElement | null
       if (!target) return
       if (rootRef.current?.contains(target)) return
+      if (target.closest('.profile-status-submenu--portal')) return
       if (target.closest('.account-main') || target.closest('.rail-user')) return
       onClose()
     }
@@ -145,6 +146,7 @@ export function ProfilePopover({
 
           {statusOpen && createPortal(
             <div className="profile-status-submenu profile-status-submenu--portal" style={{ top: statusPosition.top, left: statusPosition.left }} role="menu" aria-label="Presence status">
+              <div className="profile-status-menu-heading">SET STATUS</div>
               {USER_STATUS_OPTIONS.map((opt) => {
                 const active = opt.id === currentUser.status
                 return (
