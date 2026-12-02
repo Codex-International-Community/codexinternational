@@ -152,6 +152,10 @@ jobs:
     if: always() && needs.frontend-ci.result == 'success' && (needs.backend-ci.result == 'success' || needs.backend-ci.result == 'skipped') && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/prod' && vars.ENABLE_VPS_DEPLOY == 'true'
     runs-on: ubuntu-latest
     environment: production
+    # Serialize deployments because they update the same VPS checkout and services.
+    concurrency:
+      group: codex-prod-vps-deploy
+      cancel-in-progress: false
 
     steps:
       - name: Checkout repository
@@ -167,16 +171,17 @@ jobs:
           VPS_PORT: ${{ secrets.VPS_PORT || 22 }}
         run: |
           set -euo pipefail
-          git bundle create /tmp/prod.bundle HEAD
-          git bundle verify /tmp/prod.bundle
+          BUNDLE_NAME="prod-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}.bundle"
+          git bundle create "/tmp/$BUNDLE_NAME" HEAD
+          git bundle verify "/tmp/$BUNDLE_NAME"
           install -m 700 -d ~/.ssh
           printf '%s\n' "$VPS_SSH_KEY" > ~/.ssh/vps_key
           chmod 600 ~/.ssh/vps_key
 
           # Verify the uploaded bundle on the VPS and retry incomplete transfers.
           for attempt in 1 2 3; do
-            scp -i ~/.ssh/vps_key -P "$VPS_PORT" -o StrictHostKeyChecking=no /tmp/prod.bundle "$VPS_USER@$VPS_HOST:/tmp/prod.bundle"
-            if ssh -i ~/.ssh/vps_key -p "$VPS_PORT" -o StrictHostKeyChecking=no "$VPS_USER@$VPS_HOST" 'set -e; rm -rf /tmp/prod-bundle-verify.git; git init --bare /tmp/prod-bundle-verify.git >/dev/null; git -C /tmp/prod-bundle-verify.git bundle verify /tmp/prod.bundle; rm -rf /tmp/prod-bundle-verify.git'; then
+            scp -i ~/.ssh/vps_key -P "$VPS_PORT" -o StrictHostKeyChecking=no "/tmp/$BUNDLE_NAME" "$VPS_USER@$VPS_HOST:/tmp/$BUNDLE_NAME"
+            if ssh -i ~/.ssh/vps_key -p "$VPS_PORT" -o StrictHostKeyChecking=no "$VPS_USER@$VPS_HOST" "set -e; rm -rf /tmp/prod-bundle-verify.git; git init --bare /tmp/prod-bundle-verify.git >/dev/null; git -C /tmp/prod-bundle-verify.git bundle verify /tmp/$BUNDLE_NAME; rm -rf /tmp/prod-bundle-verify.git"; then
               break
             fi
             if [ "$attempt" -eq 3 ]; then
@@ -186,7 +191,7 @@ jobs:
             sleep 2
           done
 
-          rm -f ~/.ssh/vps_key /tmp/prod.bundle
+          rm -f ~/.ssh/vps_key "/tmp/$BUNDLE_NAME"
 
       - name: Deploy latest prod branch to VPS via SSH
         uses: appleboy/ssh-action@7eaf76671a0d7eec5d98ee897acda4f968735a17 # v1.2.0
@@ -203,8 +208,9 @@ jobs:
             APP_DIR="${{ secrets.VPS_APP_DIR }}"
             APP_DIR="${APP_DIR/#\~/$HOME}"
             cd "$APP_DIR"
-            git fetch /tmp/prod.bundle HEAD:refs/remotes/origin/prod
-            rm -f /tmp/prod.bundle
+            BUNDLE_PATH="/tmp/prod-${{ github.run_id }}-${{ github.run_attempt }}.bundle"
+            git fetch "$BUNDLE_PATH" HEAD:refs/remotes/origin/prod
+            rm -f "$BUNDLE_PATH"
             git checkout prod
             git reset --hard origin/prod
 
