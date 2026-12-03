@@ -8826,3 +8826,12 @@ button.text-tag:hover {
   .profile-status-submenu--portal { animation: none; }
   .profile-status-submenu--portal button { transition: none; }
 }
+
+
+/* Threads timeline filters belong to the mobile layout only.
+   Desktop keeps the left sidebar navigation as its single navigation entry. */
+@media (min-width: 768px) {
+  .app-shell.view-social .social-feed-column > .social-feed-tabs {
+    display: none !important;
+  }
+}
