@@ -10,6 +10,8 @@ import type { SocialPost, SocialTab } from '../../types/social'
 
 const tabs: { id: SocialTab; label: string }[] = [
   { id: 'for-you', label: 'Saran' },
+  { id: 'following', label: 'Mengikuti' },
+  { id: 'latest', label: 'Teman' },
   { id: 'saved', label: 'Tersimpan' },
 ]
 
@@ -279,6 +281,21 @@ export function SocialFeed({
             <button type="button" onClick={onClearFocusedPost}>Back to Threads</button>
           </div>
         )}
+
+        {!focusedPostId && <div className="social-feed-tabs" ref={tabsContainerRef} role="tablist" aria-label="Timeline filter">
+          {(readOnly ? tabs.filter((t) => t.id === 'for-you' || t.id === 'latest') : tabs).map((tab) => (
+            <button
+              type="button"
+              role="tab"
+              aria-selected={socialTab === tab.id}
+              key={tab.id}
+              className={socialTab === tab.id ? 'active' : ''}
+              onClick={() => onTabChange(tab.id)}
+            >
+              {tab.label}
+            </button>
+          ))}
+        </div>}
 
         {!focusedPostId && !readOnly && (
           <div className="social-mobile-activity" data-mobile-nav-hidden={mobileNavHidden ? 'true' : 'false'}>
