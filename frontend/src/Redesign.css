@@ -3974,3 +3974,99 @@ dialog.modal {
     transform: none !important;
   }
 }
+
+
+/* Threads context menu: keep the selected post and action surface crisp while
+   the rest of the desktop workspace receives the backdrop blur. */
+.social-context-backdrop {
+  position: fixed;
+  z-index: 900;
+  inset: 0;
+  background: rgba(8, 10, 15, .24);
+  -webkit-backdrop-filter: blur(7px);
+  backdrop-filter: blur(7px);
+  animation: social-context-backdrop-in .14s ease-out;
+}
+
+.social-post--context-active {
+  position: relative;
+  z-index: 901;
+  isolation: isolate;
+}
+
+.social-context-menu {
+  position: fixed;
+  z-index: 902;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  width: 224px;
+  max-width: calc(100vw - 24px);
+  padding: 7px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--side);
+  color: var(--text);
+  box-shadow: 0 18px 54px rgba(0, 0, 0, .34);
+  animation: social-context-menu-in .14s ease-out;
+}
+
+.social-context-menu button {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-height: 38px;
+  padding: 0 11px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: .84rem;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+
+.social-context-menu button:hover,
+.social-context-menu button:focus-visible {
+  outline: none;
+  background: var(--surface2);
+}
+
+.social-context-menu button.danger-text {
+  color: var(--danger, #e05260);
+}
+
+@keyframes social-context-backdrop-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes social-context-menu-in {
+  from { opacity: 0; transform: translateY(4px) scale(.985); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@media (max-width: 767px) {
+  .social-context-backdrop {
+    background: rgba(8, 10, 15, .36);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+
+  .social-post--context-active {
+    z-index: 901;
+  }
+
+  .social-context-menu {
+    width: min(224px, calc(100vw - 24px));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .social-context-backdrop,
+  .social-context-menu {
+    animation: none;
+  }
+}
