@@ -176,7 +176,7 @@ export function runAiSlashCommand(
     `/api/v1/ai/channels/${encodeURIComponent(channelId)}/command`,
     {
       method: 'POST',
-      body: JSON.stringify({ command, prompt, ephemeral }),
+      body: { command, prompt, ephemeral },
     },
   )
 }

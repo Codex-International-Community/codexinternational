@@ -66,11 +66,16 @@ export async function listMessages(
   channelId: string,
   afterSeq = 0,
   limit = 100,
+  beforeSeq?: number,
 ): Promise<Message[]> {
   const query = new URLSearchParams({
-    after_seq: String(Math.max(0, afterSeq)),
     limit: String(Math.min(100, Math.max(1, limit))),
   })
+  if (beforeSeq !== undefined) {
+    query.set('before_seq', String(Math.max(1, beforeSeq)))
+  } else {
+    query.set('after_seq', String(Math.max(0, afterSeq)))
+  }
   const result = await apiRequest<{ messages: ChatMessageWire[] }>(
     `/api/v1/channels/${encodeURIComponent(channelId)}/messages?${query.toString()}`,
   )

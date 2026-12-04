@@ -4,6 +4,7 @@ import '../Redesign.css'
 import '../styles/adaptive.css'
 
 import { fetchPublicUserProfile } from '../api/auth'
+import { promoteChannelToWiki, promotePostToWiki, type ChannelResolution, clearChannelResolution, getChannelResolution, openThreadFromChannel, setChannelResolution } from '../api/moat'
 import type { AuthSession } from '../api/client'
 import { ApiError } from '../api/client'
 import { deleteMessage as deleteChatMessage, editMessage as editChatMessage, listMessages, listPinnedMessages, mapChatMessage, pinMessage, postMessage, toggleMessageReaction, unpinMessage, uploadChatMedia, type ChatMessageWire } from '../api/chat'
@@ -305,6 +306,10 @@ export function WorkspacePage({
   const [currentServerNickname, setCurrentServerNickname] = useState('')
   const [notificationRead, setNotificationRead] = useState(false)
   const [socialPosts, setSocialPosts] = useState<SocialPost[]>([])
+  const [channelResolution, setChannelResolutionState] = useState<ChannelResolution | null>(null)
+  const [channelResolutionLoading, setChannelResolutionLoading] = useState(false)
+  const [loadingOlderMessages, setLoadingOlderMessages] = useState(false)
+  const [hasMoreOlderMessages, setHasMoreOlderMessages] = useState(true)
   const [socialActivities, setSocialActivities] = useState<SocialActivityItem[]>([])
   const [socialDraft, setSocialDraft] = useState('')
   const [socialTab, setSocialTab] = useState<SocialTab>('for-you')
@@ -316,6 +321,7 @@ export function WorkspacePage({
   const sendingMessageRef = useRef(false)
   const searchInputRef = useRef<HTMLInputElement>(null)
   const feedRef = useRef<HTMLDivElement>(null)
+  const historyScrollAnchorRef = useRef<{ key: string; height: number; top: number } | null>(null)
   const socialInputRef = useRef<HTMLTextAreaElement>(null)
   const blobUrlsRef = useRef<Set<string>>(new Set())
   const routeSyncReadyRef = useRef(false)
@@ -672,12 +678,69 @@ export function WorkspacePage({
     )
   }, [data.dmMessages, data.messages, dmChannelId, key, search, view])
 
+  const loadedMessages = view === 'dm' ? (data.dmMessages[dmChannelId] ?? []) : (data.messages[key] ?? [])
+
   const activeChatChannelId =
     view === 'dm'
       ? (data.conversations.find((conversation) => conversation.userId === dmId)?.id ?? null)
       : view === 'channel' && channel && channel.type !== 'voice'
         ? channel.id
         : null
+
+  useEffect(() => {
+    setHasMoreOlderMessages(true)
+    historyScrollAnchorRef.current = null
+  }, [activeChatChannelId])
+
+  const loadOlderMessages = useCallback(async () => {
+    if (!activeChatChannelId || loadingOlderMessages || !hasMoreOlderMessages) return
+    const oldestSeq = loadedMessages[0]?.seqId
+    if (!oldestSeq || oldestSeq <= 0) {
+      setHasMoreOlderMessages(false)
+      return
+    }
+    const container = feedRef.current
+    historyScrollAnchorRef.current = container
+      ? { key, height: container.scrollHeight, top: container.scrollTop }
+      : null
+    setLoadingOlderMessages(true)
+    try {
+      const older = await listMessages(activeChatChannelId, 0, 50, oldestSeq)
+      if (older.length === 0) {
+        historyScrollAnchorRef.current = null
+        setHasMoreOlderMessages(false)
+        return
+      }
+      setHasMoreOlderMessages(older.length >= 50)
+      setData((previous) => {
+        const current = view === 'dm'
+          ? previous.dmMessages[dmChannelId] ?? []
+          : previous.messages[key] ?? []
+        const bySequence = new Map<string, Message>()
+        for (const message of [...older, ...current]) {
+          const identity = message.seqId && message.seqId > 0 ? `seq:${message.seqId}` : `id:${message.id}`
+          bySequence.set(identity, message)
+        }
+        const merged = [...bySequence.values()].sort((a, b) => (a.seqId ?? 0) - (b.seqId ?? 0))
+        return view === 'dm'
+          ? { ...previous, dmMessages: { ...previous.dmMessages, [dmChannelId]: merged } }
+          : { ...previous, messages: { ...previous.messages, [key]: merged } }
+      })
+    } catch (error) {
+      historyScrollAnchorRef.current = null
+      notify(error instanceof Error ? error.message : 'Could not load older messages.')
+    } finally {
+      setLoadingOlderMessages(false)
+    }
+  }, [activeChatChannelId, loadingOlderMessages, hasMoreOlderMessages, loadedMessages, feedRef, key, view, dmChannelId, notify])
+
+  useLayoutEffect(() => {
+    const anchor = historyScrollAnchorRef.current
+    if (!anchor || anchor.key !== key) return
+    const container = feedRef.current
+    if (container) container.scrollTop = anchor.top + (container.scrollHeight - anchor.height)
+    historyScrollAnchorRef.current = null
+  }, [data.dmMessages, data.messages, key])
 
   useEffect(() => {
     if (!activeChatChannelId) {
@@ -908,6 +971,31 @@ export function WorkspacePage({
   ])
 
 
+
+  useEffect(() => {
+    if (view !== 'channel' || !channel?.id) {
+      setChannelResolutionState(null)
+      setChannelResolutionLoading(false)
+      return
+    }
+    let cancelled = false
+    setChannelResolutionLoading(true)
+    getChannelResolution(channel.id)
+      .then((resolution) => {
+        if (!cancelled) setChannelResolutionState(resolution)
+      })
+      .catch((error: unknown) => {
+        if (!cancelled) {
+          setChannelResolutionState(null)
+          notify(error instanceof Error ? error.message : 'Could not load channel resolution.')
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setChannelResolutionLoading(false)
+      })
+    return () => { cancelled = true }
+  }, [view, channel?.id, notify])
+
   const pinnedMessages = useMemo(
     () =>
       Object.entries(data.pins).flatMap(([scope, ids]) => {
@@ -1062,6 +1150,79 @@ export function WorkspacePage({
       notify(error instanceof Error ? error.message : 'Could not load this member profile.')
     }
   }
+
+
+  const handleOpenTopicInThreads = async () => {
+    if (!channel?.id) return
+    try {
+      const created = await openThreadFromChannel(channel.id)
+      const latestPosts = await listSocialPosts('for-you', session.user.username)
+      setSocialPosts(latestPosts)
+      notify('Channel topic opened in Threads.')
+      navigateView('social')
+      window.history.replaceState({}, '', '/threads')
+      void created
+    } catch (error) {
+      notify(error instanceof Error ? error.message : 'Could not open this topic in Threads.')
+    }
+  }
+
+  const handlePromoteChannelToWiki = async () => {
+    if (!channel?.id) return
+    const title = window.prompt('Wiki article title for this discussion')
+    if (!title?.trim()) return
+    const tagsInput = window.prompt('Optional tags, separated by commas') ?? ''
+    const tags = [...new Set(tagsInput.split(',').map((tag) => tag.trim().replace(/^#/, '').toLowerCase()).filter(Boolean))]
+    try {
+      const article = await promoteChannelToWiki(channel.id, { title: title.trim(), tags, is_public: true })
+      notify('Discussion promoted to the public Knowledge Wiki.')
+      window.history.pushState({}, '', `/wiki/${encodeURIComponent(article.slug)}`)
+      window.dispatchEvent(new PopStateEvent('popstate'))
+    } catch (error) {
+      notify(error instanceof Error ? error.message : 'Could not promote this channel to Wiki.')
+    }
+  }
+
+  const handlePromotePostToWiki = async (postId: string) => {
+    const tagsInput = window.prompt('Optional Wiki tags, separated by commas') ?? ''
+    const tags = [...new Set(tagsInput.split(',').map((tag) => tag.trim().replace(/^#/, '').toLowerCase()).filter(Boolean))]
+    try {
+      const article = await promotePostToWiki(postId, { tags, is_public: true })
+      notify('Threads post promoted to the public Knowledge Wiki.')
+      window.history.pushState({}, '', `/wiki/${encodeURIComponent(article.slug)}`)
+      window.dispatchEvent(new PopStateEvent('popstate'))
+    } catch (error) {
+      notify(error instanceof Error ? error.message : 'Could not promote this Threads post.')
+    }
+  }
+
+  const handleLinkChannelResolution = async () => {
+    if (!channel?.id) return
+    const postId = window.prompt('Paste the Threads post ID to use as the resolution')
+    if (!postId?.trim()) return
+    const note = window.prompt('Resolution note (optional)') ?? ''
+    try {
+      const resolution = await setChannelResolution(channel.id, { post_id: postId.trim(), note })
+      setChannelResolutionState(resolution)
+      notify('Resolution thread linked to this channel.')
+    } catch (error) {
+      notify(error instanceof Error ? error.message : 'Could not link the resolution thread.')
+    }
+  }
+
+  const handleClearChannelResolution = async () => {
+    if (!channel?.id) return
+    try {
+      await clearChannelResolution(channel.id)
+      setChannelResolutionState(null)
+      notify('Channel resolution link removed.')
+    } catch (error) {
+      notify(error instanceof Error ? error.message : 'Could not remove the resolution link.')
+    }
+  }
+
+  const canManageResolution = isDev || Boolean(currentServerProfile?.isOwner) ||
+    /admin|moderator|superadmin/i.test(currentServerProfile?.role ?? '')
 
   const handleCreateCommunity = async () => {
     const name = modalValue.trim()
@@ -1874,6 +2035,7 @@ export function WorkspacePage({
                   const found = socialPosts.find((p) => p.id === postId)
                   if (found) setSharePost(found)
                 }}
+                onPromoteToWiki={handlePromotePostToWiki}
                 onNotify={notify}
                 isDev={isDev}
                 onDevDeletePost={(postId) => setInlineModAction({ kind: 'dev_delete_post', postId })}
@@ -1976,6 +2138,16 @@ export function WorkspacePage({
                 feedRef={feedRef}
                 messageInputRef={messageInputRef}
                 messages={currentMessages}
+                loadingOlderMessages={loadingOlderMessages}
+                hasMoreOlderMessages={hasMoreOlderMessages}
+                onLoadOlderMessages={() => void loadOlderMessages()}
+                onOpenTopicInThreads={() => void handleOpenTopicInThreads()}
+                onPromoteChannelToWiki={() => void handlePromoteChannelToWiki()}
+                channelResolution={channelResolution}
+                channelResolutionLoading={channelResolutionLoading}
+                canManageResolution={canManageResolution}
+                onLinkResolution={() => void handleLinkChannelResolution()}
+                onClearResolution={() => void handleClearChannelResolution()}
                 pinnedMessageIds={data.pins[key] ?? []}
                 composerText={composer}
                 replyTo={replyTo}
@@ -2404,6 +2576,9 @@ export function WorkspacePage({
           user={selectedProfile.id === session.user.id ? currentUser : selectedProfile}
           serverName={view === 'channel' ? server?.name : undefined}
           isSelf={selectedProfile.id === session.user.id}
+          communityId={view === 'channel' ? server?.id : undefined}
+          canModerate={view === 'channel' && Boolean(server) && (isDev || Boolean(currentServerProfile?.isOwner) || /admin|moderator|superadmin/i.test(currentServerProfile?.role ?? ''))}
+          onNotify={notify}
           onClose={() => {
             profileLookupRequestRef.current += 1
             setSelectedProfile(null)
@@ -2548,6 +2723,7 @@ export function WorkspacePage({
         onToggleDeafen={() => notify('Deafen will be available when voice is connected.')}
         onStatusChange={handleStatusChange}
         onOpenThreads={() => navigateView('social')}
+        onNotify={notify}
         onLogout={() => void onLogout()}
       />
 

@@ -36,6 +36,7 @@ interface SocialPostCardProps {
   onDeleteReply: (postId: string, replyId: string) => void
   onSaveSticker: (stickerId: string) => void
   onShare: (id: string) => void
+  onPromoteToWiki?: (postId: string) => void
   onNotify?: (message: string) => void
   replyTarget?: { id: string; handle: string } | null
   mentionCandidates?: MentionCandidate[]
@@ -69,6 +70,8 @@ export function SocialPostCard({
   onDeleteReply,
   onSaveSticker,
   onShare,
+  onPromoteToWiki,
+  onDeletePost,
   onNotify,
   replyTarget,
   mentionCandidates = [],
@@ -421,13 +424,13 @@ export function SocialPostCard({
               onClick={(event) => event.stopPropagation()}
             >
               {post.handle === currentUsername && (
-                <>
-                  <button type="button" role="menuitem" onClick={() => { setContextMenu(null); onNotify?.('Edit Threads akan tersedia setelah integrasi backend selesai.') }}>Edit Threads</button>
-                  <button type="button" role="menuitem" className="danger-text" onClick={() => { setContextMenu(null); onNotify?.('Delete Threads akan diaktifkan setelah integrasi backend selesai.') }}>Delete Threads</button>
-                </>
+                <button type="button" role="menuitem" className="danger-text" onClick={() => { setContextMenu(null); onDeletePost(post.id) }}>Delete Threads</button>
               )}
               {post.handle !== currentUsername && onReportPost && (
-                <button type="button" role="menuitem" className="danger-text" onClick={() => { setContextMenu(null); onNotify?.('Report akan diaktifkan setelah integrasi backend selesai.') }}>Report Threads</button>
+                <button type="button" role="menuitem" className="danger-text" onClick={() => { setContextMenu(null); onReportPost(post.id) }}>Report Threads</button>
+              )}
+              {!readOnly && onPromoteToWiki && (
+                <button type="button" role="menuitem" onClick={() => { setContextMenu(null); onPromoteToWiki(post.id) }}>Promote to Wiki</button>
               )}
               <button type="button" role="menuitem" onClick={() => void copyPostLink()}>Copy link</button>
               {post.text && (

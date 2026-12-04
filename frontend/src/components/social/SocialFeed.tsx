@@ -32,6 +32,7 @@ interface SocialFeedProps {
   onDeleteReply: (postId: string, replyId: string) => void
   onSaveSticker: (stickerId: string) => void
   onShare: (id: string) => void
+  onPromoteToWiki?: (postId: string) => void
   focusedPostId?: string
   onClearFocusedPost?: () => void
   onNotify?: (message: string) => void
@@ -63,6 +64,7 @@ export function SocialFeed({
   onDeleteReply,
   onSaveSticker,
   onShare,
+  onPromoteToWiki,
   focusedPostId,
   onClearFocusedPost,
   onNotify,
@@ -365,6 +367,7 @@ export function SocialFeed({
               onDeleteReply={onDeleteReply}
               onSaveSticker={onSaveSticker}
               onShare={onShare}
+              onPromoteToWiki={onPromoteToWiki}
               onNotify={onNotify}
               isDev={isDev}
               onDevDeletePost={onDevDeletePost}

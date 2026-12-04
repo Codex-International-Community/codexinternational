@@ -3,6 +3,7 @@ import { uploadProfileAvatar, updateProfileAvatar } from '../../api/auth'
 import { ApiError, publicApiUrl } from '../../api/client'
 import { Icon } from './Icon'
 import type { User } from '../../types/chat'
+import { banCommunityMember, clearCommunityMemberTimeout, timeoutCommunityMember } from '../../api/moderation'
 
 interface MemberProfileProps {
   user: User
@@ -12,6 +13,9 @@ interface MemberProfileProps {
   onMessage: () => void
   onCopyId: () => void
   onEditProfile?: () => void
+  communityId?: string
+  canModerate?: boolean
+  onNotify?: (message: string) => void
 }
 
 function formatProfileDate(value?: string): string | null {
@@ -33,12 +37,18 @@ export function MemberProfile({
   onMessage,
   onCopyId,
   onEditProfile,
+  communityId,
+  canModerate = false,
+  onNotify,
 }: MemberProfileProps) {
   const avatarInputId = useId()
   const avatarInputRef = useRef<HTMLInputElement>(null)
   const [avatarBusy, setAvatarBusy] = useState(false)
   const [avatarError, setAvatarError] = useState('')
   const [avatarInfo, setAvatarInfo] = useState('')
+  const [moderationReason, setModerationReason] = useState('')
+  const [moderationBusy, setModerationBusy] = useState(false)
+  const [moderationError, setModerationError] = useState('')
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
@@ -58,6 +68,54 @@ export function MemberProfile({
     : undefined
   const accountCreated = formatProfileDate(user.accountCreatedAt)
   const serverJoined = formatProfileDate(user.serverJoinedAt)
+
+
+  const handleTimeout = async (durationSecs: number) => {
+    if (!communityId || moderationBusy) return
+    setModerationBusy(true)
+    setModerationError('')
+    try {
+      await timeoutCommunityMember(communityId, user.id, {
+        duration_secs: durationSecs,
+        reason: moderationReason.trim(),
+      })
+      onNotify?.('Member timeout applied.')
+    } catch (error) {
+      setModerationError(error instanceof Error ? error.message : 'Could not timeout this member.')
+    } finally {
+      setModerationBusy(false)
+    }
+  }
+
+  const handleClearTimeout = async () => {
+    if (!communityId || moderationBusy) return
+    setModerationBusy(true)
+    setModerationError('')
+    try {
+      await clearCommunityMemberTimeout(communityId, user.id)
+      onNotify?.('Member timeout cleared.')
+    } catch (error) {
+      setModerationError(error instanceof Error ? error.message : 'Could not clear this timeout.')
+    } finally {
+      setModerationBusy(false)
+    }
+  }
+
+  const handleBan = async () => {
+    if (!communityId || moderationBusy) return
+    if (!window.confirm(`Ban @${user.username || user.name} from ${serverName ?? 'this community'}?`)) return
+    setModerationBusy(true)
+    setModerationError('')
+    try {
+      await banCommunityMember(communityId, user.id, { reason: moderationReason.trim() })
+      onNotify?.('Member banned from this community.')
+      onClose()
+    } catch (error) {
+      setModerationError(error instanceof Error ? error.message : 'Could not ban this member.')
+    } finally {
+      setModerationBusy(false)
+    }
+  }
 
   const handleAvatarUpload = async (file?: File) => {
     if (!file || avatarBusy) return
@@ -173,6 +231,25 @@ export function MemberProfile({
               </div>
             </div>
           </section>
+
+
+          {canModerate && communityId && !isSelf && (
+            <section className="member-profile-section member-profile-moderation">
+              <h3>Community moderation</h3>
+              <label>
+                <span>Reason (optional)</span>
+                <textarea value={moderationReason} onChange={(event) => setModerationReason(event.target.value)} maxLength={500} rows={2} placeholder="Add a moderation reason…" />
+              </label>
+              <div className="member-profile-moderation-actions">
+                <button type="button" onClick={() => void handleTimeout(600)} disabled={moderationBusy}>Timeout 10 min</button>
+                <button type="button" onClick={() => void handleTimeout(3600)} disabled={moderationBusy}>Timeout 1 hour</button>
+                <button type="button" onClick={() => void handleTimeout(86400)} disabled={moderationBusy}>Timeout 1 day</button>
+                <button type="button" className="member-profile-remove" onClick={() => void handleClearTimeout()} disabled={moderationBusy}>Clear timeout</button>
+                <button type="button" className="member-profile-remove" onClick={() => void handleBan()} disabled={moderationBusy}>Ban member</button>
+              </div>
+              {moderationError && <p className="member-profile-avatar-feedback is-error" role="alert">{moderationError}</p>}
+            </section>
+          )}
 
           <div className="member-profile-actions">
             {!isSelf && (
