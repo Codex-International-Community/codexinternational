@@ -1,4 +1,4 @@
-import { ApiError, apiRequest, getSession } from './client'
+import { apiRequest, getSession, uploadWithProgress, type UploadProgressHandler } from './client'
 import type { SocialPost, SocialReply, SocialStickerRef, SocialTab } from '../types/social'
 
 export interface SocialStickerDto {
@@ -160,29 +160,22 @@ export async function getSocialPost(postId: string, currentUsername?: string): P
   return mapPostDto(dto, currentUsername)
 }
 
-export async function uploadSocialMedia(file: File): Promise<{ url: string; name: string }> {
+export async function uploadSocialMedia(
+  file: File,
+  onProgress?: UploadProgressHandler,
+): Promise<{ url: string; name: string }> {
   const session = getSession()
   const headers: Record<string, string> = {
     'Content-Type': file.type || 'application/octet-stream',
     'x-file-name': file.name || 'media',
   }
-  if (session?.access_token) {
-    headers.Authorization = `Bearer ${session.access_token}`
-  }
-  const res = await fetch(`${API_BASE}/api/v1/media/social`, {
-    method: 'POST',
-    headers,
-    body: file,
-  })
-  if (!res.ok) {
-    const data = (await res.json().catch(() => null)) as { error?: { code?: string; message?: string } } | null
-    throw new ApiError(
-      res.status,
-      data?.error?.code ?? 'UPLOAD_FAILED',
-      data?.error?.message ?? 'Media upload failed.',
-    )
-  }
-  const json = (await res.json()) as { attachment: { url: string; name: string } }
+  if (session?.access_token) headers.Authorization = `Bearer ${session.access_token}`
+
+  const json = await uploadWithProgress<{ attachment: { url: string; name: string } }>(
+    `${API_BASE}/api/v1/media/social`,
+    file,
+    { method: 'POST', headers, withCredentials: true, onProgress },
+  )
   return { url: json.attachment.url, name: json.attachment.name }
 }
 

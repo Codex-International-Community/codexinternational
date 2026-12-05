@@ -287,6 +287,9 @@ export function WorkspacePage({
   const [toast, setToast] = useState('')
   const [attachment, setAttachment] = useState<Attachment | null>(null)
   const [attachmentFile, setAttachmentFile] = useState<File | null>(null)
+  const [attachmentUploadProgress, setAttachmentUploadProgress] = useState<number | null>(null)
+  const [attachmentUploadPhase, setAttachmentUploadPhase] = useState<'uploading' | 'processing' | 'complete' | 'error' | null>(null)
+  const [attachmentUploadError, setAttachmentUploadError] = useState('')
   const [muted, setMuted] = useState(false)
   const [cameraOn, setCameraOn] = useState(false)
   const [screenSharing, setScreenSharing] = useState(false)
@@ -1511,6 +1514,8 @@ export function WorkspacePage({
     if (sendingMessageRef.current) return
     sendingMessageRef.current = true
     const clientMessageId = crypto.randomUUID()
+    let attachmentUploadAttempted = false
+    let attachmentUploadComplete = false
     try {
       let mediaId = attachment?.mediaId
       if (attachment && !mediaId) {
@@ -1531,7 +1536,22 @@ export function WorkspacePage({
               videoEl.src = probeUrl
             })
           : undefined
-        const uploaded = await uploadChatMedia(attachmentFile, activeChatChannelId, durationSecs)
+        attachmentUploadAttempted = true
+        setAttachmentUploadProgress(0)
+        setAttachmentUploadPhase('uploading')
+        setAttachmentUploadError('')
+        const uploaded = await uploadChatMedia(
+          attachmentFile,
+          activeChatChannelId,
+          durationSecs,
+          (progress) => {
+            setAttachmentUploadProgress(progress.percent)
+            setAttachmentUploadPhase(progress.percent >= 100 ? 'processing' : 'uploading')
+          },
+        )
+        attachmentUploadComplete = true
+        setAttachmentUploadProgress(100)
+        setAttachmentUploadPhase('complete')
         mediaId = uploaded.attachment.id
         setAttachment((previous) => {
           if (!previous) return previous
@@ -1578,8 +1598,20 @@ export function WorkspacePage({
         return null
       })
       setAttachmentFile(null)
+      setAttachmentUploadProgress(null)
+      setAttachmentUploadPhase(null)
+      setAttachmentUploadError('')
     } catch (error) {
-      notify(error instanceof Error ? error.message : 'Message could not be sent.')
+      const message = error instanceof Error ? error.message : 'Message could not be sent.'
+      if (attachmentUploadAttempted && !attachmentUploadComplete) {
+        setAttachmentUploadPhase('error')
+        setAttachmentUploadError(message)
+      } else {
+        setAttachmentUploadProgress(null)
+        setAttachmentUploadPhase(null)
+        setAttachmentUploadError('')
+      }
+      notify(message)
     } finally {
       sendingMessageRef.current = false
     }
@@ -2153,6 +2185,9 @@ export function WorkspacePage({
                 replyTo={replyTo}
                 editingId={editingId}
                 attachment={attachment}
+                attachmentUploadProgress={attachmentUploadProgress}
+                attachmentUploadPhase={attachmentUploadPhase}
+                attachmentUploadError={attachmentUploadError}
                 onComposerTextChange={(value) => {
                   setComposer(value)
                   if (value.trim() && chatSocketRef.current?.readyState === WebSocket.OPEN && chatSocketReadyRef.current && activeChatChannelId) {
@@ -2171,6 +2206,9 @@ export function WorkspacePage({
                 }}
                 onAttachmentSelect={(file) => {
                   if (!file) return
+                  setAttachmentUploadProgress(null)
+                  setAttachmentUploadPhase(null)
+                  setAttachmentUploadError('')
                   const isVideo = file.type.startsWith('video/')
                   const maxBytes = isVideo ? 200 * 1024 * 1024 : 10 * 1024 * 1024
                   if (file.size > maxBytes) {
@@ -2234,6 +2272,9 @@ export function WorkspacePage({
                   setAttachmentFile(file)
                 }}
                 onRemoveAttachment={() => {
+                  setAttachmentUploadProgress(null)
+                  setAttachmentUploadPhase(null)
+                  setAttachmentUploadError('')
                   setAttachment((prev) => {
                     revokeBlobUrl(prev?.url)
                     return null

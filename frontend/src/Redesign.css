@@ -4070,3 +4070,73 @@ dialog.modal {
     animation: none;
   }
 }
+
+
+/* Actual media upload progress */
+.upload-progress {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  width: 100%;
+  box-sizing: border-box;
+  padding: 11px 13px;
+  margin: 9px 0;
+  border: 1px solid var(--accent-border);
+  border-radius: 13px;
+  background: linear-gradient(135deg, var(--surface2), var(--surface));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .035), 0 7px 20px rgba(0, 0, 0, .08);
+  animation: upload-progress-enter .22s cubic-bezier(.2, .75, .25, 1) both;
+}
+.upload-progress-heading { display:flex; align-items:center; gap:10px; min-width:0; }
+.upload-progress-indicator {
+  display:grid; flex:0 0 25px; width:25px; height:25px; place-items:center;
+  border:2px solid var(--accent-border); border-top-color:var(--accent); border-radius:50%;
+  color:var(--accent); font-size:12px; font-weight:800; animation:upload-progress-spin .8s linear infinite;
+}
+.upload-progress-copy { display:flex; flex:1; flex-direction:column; gap:2px; min-width:0; }
+.upload-progress-copy strong {
+  overflow:hidden; color:var(--text); font-size:.78rem; font-weight:700;
+  text-overflow:ellipsis; white-space:nowrap;
+}
+.upload-progress-copy small {
+  overflow:hidden; color:var(--muted); font-size:.68rem; text-overflow:ellipsis; white-space:nowrap;
+}
+.upload-progress-value {
+  flex:0 0 auto; color:var(--text); font-family:"Space Mono",ui-monospace,monospace;
+  font-size:.74rem; font-weight:700; font-variant-numeric:tabular-nums;
+}
+.upload-progress-track {
+  position:relative; overflow:hidden; width:100%; height:5px; border-radius:99px;
+  background:color-mix(in srgb,var(--muted) 18%,transparent);
+}
+.upload-progress-fill {
+  position:relative; display:block; overflow:hidden; height:100%; min-width:0; border-radius:inherit;
+  background:linear-gradient(90deg,var(--accent-solid),var(--accent),#8bd9ff);
+  box-shadow:0 0 11px color-mix(in srgb,var(--accent) 45%,transparent);
+  transition:width .24s cubic-bezier(.22,.72,.26,1);
+}
+.upload-progress-fill::after {
+  position:absolute; inset:0;
+  background:linear-gradient(100deg,transparent 15%,rgba(255,255,255,.48) 48%,transparent 82%);
+  content:""; animation:upload-progress-shimmer 1.45s ease-in-out infinite;
+}
+.upload-progress--complete { border-color:color-mix(in srgb,var(--green) 36%,var(--line)); }
+.upload-progress--complete .upload-progress-indicator {
+  border:0; background:color-mix(in srgb,var(--green) 17%,transparent); color:var(--green); animation:none;
+}
+.upload-progress--complete .upload-progress-fill { background:var(--green); box-shadow:0 0 10px color-mix(in srgb,var(--green) 32%,transparent); }
+.upload-progress--complete .upload-progress-fill::after,
+.upload-progress--error .upload-progress-fill::after { display:none; }
+.upload-progress--error { border-color:color-mix(in srgb,var(--danger) 44%,var(--line)); }
+.upload-progress--error .upload-progress-indicator {
+  border-color:color-mix(in srgb,var(--danger) 35%,transparent);
+  background:color-mix(in srgb,var(--danger) 12%,transparent); color:var(--danger); animation:none;
+}
+.upload-progress--error .upload-progress-fill { background:var(--danger); box-shadow:none; }
+@keyframes upload-progress-enter { from {opacity:0;transform:translateY(5px)} to {opacity:1;transform:translateY(0)} }
+@keyframes upload-progress-spin { to {transform:rotate(360deg)} }
+@keyframes upload-progress-shimmer { from {transform:translateX(-130%)} to {transform:translateX(160%)} }
+@media (prefers-reduced-motion: reduce) {
+  .upload-progress,.upload-progress-indicator,.upload-progress-fill::after { animation:none !important; }
+  .upload-progress-fill { transition:none; }
+}

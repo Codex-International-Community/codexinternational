@@ -1,4 +1,4 @@
-import { apiRequest, apiUpload, getSession } from './client'
+import { apiRequest, apiUpload, getSession, uploadWithProgress, type UploadProgressHandler } from './client'
 import type { Message } from '../types/chat'
 
 export interface ChatMessageWire {
@@ -106,6 +106,7 @@ export async function uploadChatMedia(
   file: File,
   channelId: string,
   durationSecs?: number,
+  onProgress?: UploadProgressHandler,
 ): Promise<ChatMediaUploadResult> {
   const safeName = file.name
     .replace(/[^a-zA-Z0-9._-]/g, '_')
@@ -126,17 +127,11 @@ export async function uploadChatMedia(
       },
     })
 
-    const uploadRes = await fetch(presign.uploadUrl, {
+    await uploadWithProgress<void>(presign.uploadUrl, file, {
       method: 'PUT',
-      headers: {
-        'Content-Type': file.type || 'application/octet-stream',
-      },
-      body: file,
+      headers: { 'Content-Type': file.type || 'application/octet-stream' },
+      onProgress,
     })
-
-    if (!uploadRes.ok) {
-      throw new Error(`R2 direct upload failed with status ${uploadRes.status}`)
-    }
 
     return await apiRequest<ChatMediaUploadResult>(`/api/v1/media/${presign.mediaId}/complete`, {
       method: 'POST',
@@ -146,7 +141,7 @@ export async function uploadChatMedia(
     return apiUpload<ChatMediaUploadResult>('/api/v1/media', file, safeName, {
       'X-Channel-Id': channelId,
       'X-Media-Checked': '1',
-    })
+    }, onProgress)
   }
 }
 

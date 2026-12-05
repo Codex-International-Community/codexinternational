@@ -4,6 +4,7 @@ import { CodeSnippetWorkbench } from './CodeSnippetWorkbench'
 import type { ChannelResolution } from '../../api/moat'
 import { saveSticker, type StickerItem } from '../../api/stickers'
 import { Icon } from '../common/Icon'
+import type { UploadProgressStatus } from '../common/UploadProgress'
 import { AiAssistantBar } from './AiAssistantBar'
 import { MessageItem } from './MessageItem'
 import { Composer } from './Composer'
@@ -25,6 +26,9 @@ interface ChatPanelProps {
   replyTo: Message | null
   editingId: string | null
   attachment: Attachment | null
+  attachmentUploadProgress?: number | null
+  attachmentUploadPhase?: UploadProgressStatus | null
+  attachmentUploadError?: string
   onComposerTextChange: (value: string) => void
   typingText?: string
   onSendMessage: (e?: FormEvent) => void
@@ -97,6 +101,9 @@ export function ChatPanel({
   replyTo,
   editingId,
   attachment,
+  attachmentUploadProgress = null,
+  attachmentUploadPhase = null,
+  attachmentUploadError = '',
   onComposerTextChange,
   typingText = '',
   onSendMessage,
@@ -360,6 +367,9 @@ export function ChatPanel({
         replyTo={replyTo}
         editingId={editingId}
         attachment={attachment}
+        uploadProgress={attachmentUploadProgress}
+        uploadPhase={attachmentUploadPhase}
+        uploadError={attachmentUploadError}
         onChange={onComposerTextChange}
         onSubmit={handleComposerSubmit}
         onCancelReply={onCancelReply}

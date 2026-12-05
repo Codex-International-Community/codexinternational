@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState, type FormEvent, type RefObject } fr
 import { uploadSocialMedia } from '../../api/social'
 import type { StickerItem } from '../../api/stickers'
 import { Icon } from '../common/Icon'
+import { UploadProgress, type UploadProgressStatus } from '../common/UploadProgress'
 import { Avatar } from '../common/Avatar'
 import { StickerPicker } from '../common/StickerPicker'
 import { TagAutocomplete, type MentionCandidate } from '../common/TagAutocomplete'
@@ -57,6 +58,11 @@ export function SocialComposer({
   const [mediaUrl, setMediaUrl] = useState<string | undefined>()
   const [mediaName, setMediaName] = useState<string | undefined>()
   const [uploadingMedia, setUploadingMedia] = useState(false)
+  const [uploadProgress, setUploadProgress] = useState(0)
+  const [uploadPhase, setUploadPhase] = useState<UploadProgressStatus | null>(null)
+  const [uploadError, setUploadError] = useState('')
+  const [uploadLabel, setUploadLabel] = useState('Media attachment')
+  const uploadResetTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const [selectedSticker, setSelectedSticker] = useState<StickerItem | undefined>()
   const [pickerOpen, setPickerOpen] = useState(false)
   const [pickerMenuOpen, setPickerMenuOpen] = useState(false)
@@ -65,10 +71,25 @@ export function SocialComposer({
 
   const handleFilesChange = async (files: FileList | null) => {
     if (!files || files.length === 0) return
+    const list = Array.from(files)
+    const totalBytes = list.reduce((sum, file) => sum + file.size, 0)
+    const loadedByFile = new Array<number>(list.length).fill(0)
+    if (uploadResetTimerRef.current) window.clearTimeout(uploadResetTimerRef.current)
     setUploadingMedia(true)
+    setUploadProgress(0)
+    setUploadPhase('uploading')
+    setUploadError('')
+    setUploadLabel(list.length === 1 ? list[0].name : `${list.length} media files`)
+
     try {
-      const list = Array.from(files)
-      const uploaded = await Promise.all(list.map((f) => uploadSocialMedia(f)))
+      const uploaded = await Promise.all(list.map((file, index) => uploadSocialMedia(file, (update) => {
+        loadedByFile[index] = update.loaded
+        const loadedBytes = loadedByFile.reduce((sum, value) => sum + value, 0)
+        const percent = totalBytes > 0 ? Math.round((loadedBytes / totalBytes) * 100) : update.percent
+        setUploadProgress(percent)
+        if (percent >= 100) setUploadPhase('processing')
+      })))
+
       if (uploaded.length === 1) {
         setMediaUrl(uploaded[0].url)
         setMediaName(uploaded[0].name)
@@ -77,8 +98,14 @@ export function SocialComposer({
         setMediaName(uploaded[0].name)
         onNotify?.(`${uploaded.length} media uploaded. First media attached to this post.`)
       }
+      setUploadProgress(100)
+      setUploadPhase('complete')
+      uploadResetTimerRef.current = window.setTimeout(() => setUploadPhase(null), 1400)
     } catch (error) {
-      onNotify?.(error instanceof Error ? error.message : 'Media upload failed.')
+      const message = error instanceof Error ? error.message : 'Media upload failed.'
+      setUploadPhase('error')
+      setUploadError(message)
+      onNotify?.(message)
     } finally {
       setUploadingMedia(false)
       if (fileInputRef.current) fileInputRef.current.value = ''
@@ -157,6 +184,10 @@ export function SocialComposer({
             inputRef.current?.focus()
           }}
         />
+
+        {uploadPhase && (
+          <UploadProgress label={uploadLabel} progress={uploadProgress} phase={uploadPhase} error={uploadError} />
+        )}
 
         {mediaUrl && (
           <div className="social-compose-preview">
