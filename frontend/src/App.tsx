@@ -11,12 +11,16 @@ import { useViewport } from './hooks/useViewport'
 import { useDelayedLoading } from './hooks/useDelayedLoading'
 import { Landing } from './pages/Landing'
 import { PublicThreadsPage } from './pages/PublicThreadsPage'
+import { PublicMoatPage, parsePublicMoatRoute } from './pages/PublicMoatPage'
 import { WorkspacePage } from './pages/WorkspacePage'
 import codexLogo from './assets/codex-logo.jpg'
 
 export default function App() {
   const viewport = useViewport()
   const [session, setLocalSession] = useState<AuthSession | null>(() => getSession())
+  const [publicMoatRoute, setPublicMoatRoute] = useState(() =>
+    typeof window === 'undefined' ? null : parsePublicMoatRoute(window.location.pathname),
+  )
   const [publicThreadsRoute, setPublicThreadsRoute] = useState<{
     active: boolean
     postId?: string
@@ -40,6 +44,19 @@ export default function App() {
   const [authError, setAuthError] = useState('')
 
   useEffect(() => subscribeSession((next) => setLocalSession(next)), [])
+
+  useEffect(() => {
+    const syncPublicRoute = () => {
+      const pathname = window.location.pathname
+      setPublicMoatRoute(parsePublicMoatRoute(pathname))
+      const match = pathname.match(/^\\/threads(?:\\/([^/]+))?\\/?$/)
+      setPublicThreadsRoute(match
+        ? { active: true, postId: match[1] ? decodeURIComponent(match[1]) : undefined }
+        : { active: false })
+    }
+    window.addEventListener('popstate', syncPublicRoute)
+    return () => window.removeEventListener('popstate', syncPublicRoute)
+  }, [])
 
   useEffect(() => {
     let cancelled = false
@@ -110,6 +127,26 @@ export default function App() {
         <strong>Restoring your session</strong>
         <p>Checking your connection to Codex.</p>
       </div>
+    )
+  }
+
+  if (publicMoatRoute) {
+    return (
+      <PublicMoatPage
+        route={publicMoatRoute}
+        onNavigate={(path) => {
+          window.history.pushState({}, '', path)
+          setPublicMoatRoute(parsePublicMoatRoute(path))
+          setPublicThreadsRoute(path.startsWith('/threads')
+            ? { active: true, postId: path.split('/')[2] ? decodeURIComponent(path.split('/')[2]) : undefined }
+            : { active: false })
+        }}
+        onSignIn={() => {
+          window.history.pushState({}, '', '/')
+          setPublicMoatRoute(null)
+          setPublicThreadsRoute({ active: false })
+        }}
+      />
     )
   }
 

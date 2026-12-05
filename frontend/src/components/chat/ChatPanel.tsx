@@ -1,4 +1,7 @@
 import { useState, type FormEvent, type RefObject } from 'react'
+import { runAiSlashCommand, type AiSlashCommandResponse } from '../../api/ai'
+import { CodeSnippetWorkbench } from './CodeSnippetWorkbench'
+import type { ChannelResolution } from '../../api/moat'
 import { saveSticker, type StickerItem } from '../../api/stickers'
 import { Icon } from '../common/Icon'
 import { AiAssistantBar } from './AiAssistantBar'
@@ -47,6 +50,16 @@ interface ChatPanelProps {
   onToggleServerOnDuty?: () => void
   onDevDeleteMessage?: (message: Message) => void
   onReportMessage?: (message: Message) => void
+  onLoadOlderMessages?: () => void
+  loadingOlderMessages?: boolean
+  hasMoreOlderMessages?: boolean
+  onOpenTopicInThreads?: () => void
+  onPromoteChannelToWiki?: () => void
+  channelResolution?: ChannelResolution | null
+  channelResolutionLoading?: boolean
+  canManageResolution?: boolean
+  onLinkResolution?: () => void
+  onClearResolution?: () => void
 }
 
 function localDayKey(value: string) {
@@ -109,8 +122,22 @@ export function ChatPanel({
   onToggleServerOnDuty,
   onDevDeleteMessage,
   onReportMessage,
+  onLoadOlderMessages,
+  loadingOlderMessages = false,
+  hasMoreOlderMessages = true,
+  onOpenTopicInThreads,
+  onPromoteChannelToWiki,
+  channelResolution,
+  channelResolutionLoading = false,
+  canManageResolution = false,
+  onLinkResolution,
+  onClearResolution,
 }: ChatPanelProps) {
   const [activeMenuId, setActiveMenuId] = useState<string | null>(null)
+  const [snippetWorkbenchOpen, setSnippetWorkbenchOpen] = useState(false)
+  const [aiBusy, setAiBusy] = useState(false)
+  const [aiResponse, setAiResponse] = useState<AiSlashCommandResponse | null>(null)
+  const [aiError, setAiError] = useState('')
 
   if (!isDm && !server) {
     return (
@@ -160,10 +187,37 @@ export function ChatPanel({
     ? `Message ${currentDm?.name ?? ''}`
     : `Message #${channel?.name ?? ''}`
 
+  const handleComposerSubmit = (event?: FormEvent) => {
+    const match = composerText.trim().match(/^\/(ai|ask|summarize|translate|code)(?:\s+([\s\S]*))?$/i)
+    if (!match || !channel?.id) {
+      onSendMessage(event)
+      return
+    }
+    event?.preventDefault()
+    if (aiBusy) return
+    const command = match[1].toLowerCase()
+    const prompt = (match[2] ?? '').trim()
+    setAiBusy(true)
+    setAiError('')
+    setAiResponse(null)
+    void runAiSlashCommand(channel.id, command, prompt, true)
+      .then((result) => {
+        setAiResponse(result)
+        onComposerTextChange('')
+      })
+      .catch((error: unknown) => {
+        setAiError(error instanceof Error ? error.message : 'AI command failed.')
+      })
+      .finally(() => setAiBusy(false))
+  }
+
   return (
     <>
       {channel?.id && <AiAssistantBar channelId={channel.id} onNotify={onNotify} />}
-      <div className="messages-scroll" ref={feedRef}>
+      <div className="messages-scroll" ref={feedRef} onScroll={(event) => {
+        if (event.currentTarget.scrollTop <= 70 && hasMoreOlderMessages && !loadingOlderMessages) onLoadOlderMessages?.()
+      }}>
+        {loadingOlderMessages && <div className="chat-history-loading" role="status">Loading older messages…</div>}
         <div className="channel-welcome">
           <div className="welcome-icon">
             <Icon name={isDm ? 'message' : 'hash'} size={25} />
@@ -192,6 +246,33 @@ export function ChatPanel({
             </button>
           </div>
         </div>
+
+
+          {!isDm && channel?.id && (
+            <div className="chat-channel-tools">
+              <button type="button" onClick={onOpenTopicInThreads} disabled={!onOpenTopicInThreads}>Open in Threads</button>
+              <button type="button" onClick={onPromoteChannelToWiki} disabled={!onPromoteChannelToWiki}>Promote to Wiki</button>
+              <button type="button" onClick={() => setSnippetWorkbenchOpen(true)}>Code snippets</button>
+              {canManageResolution && !channelResolution?.resolution_post_id && (
+                <button type="button" onClick={onLinkResolution} disabled={!onLinkResolution}>Link resolution</button>
+              )}
+            </div>
+          )}
+          {!isDm && channelResolutionLoading && <div className="channel-resolution-loading">Checking resolution link…</div>}
+          {!isDm && channelResolution?.resolution_post_id && (
+            <section className="channel-resolution-banner">
+              <div>
+                <span className="eyebrow">RESOLUTION THREAD</span>
+                <strong>{channelResolution.post_author ? 'Solved by ' + channelResolution.post_author : 'Linked solution'}</strong>
+                {channelResolution.resolution_note && <p>{channelResolution.resolution_note}</p>}
+                {channelResolution.post_content && <p>{channelResolution.post_content}</p>}
+              </div>
+              <div className="channel-resolution-actions">
+                <a href={'/threads/' + encodeURIComponent(channelResolution.resolution_post_id)}>Open Thread</a>
+                {canManageResolution && <button type="button" onClick={onClearResolution} disabled={!onClearResolution}>Unlink</button>}
+              </div>
+            </section>
+          )}
 
         {!isDm && isDev && server && onToggleServerOnDuty && (
           <div className={`dev-onduty-banner ${isOnDutyForServer ? 'active' : ''}`}>
@@ -258,6 +339,16 @@ export function ChatPanel({
         )}
       </div>
 
+
+      {aiBusy && <div className="chat-ai-ephemeral" role="status">Running AI command…</div>}
+      {aiError && <div className="chat-ai-ephemeral is-error" role="alert">{aiError}</div>}
+      {aiResponse && (
+        <section className="chat-ai-ephemeral">
+          <div className="chat-ai-ephemeral-head"><strong>{aiResponse.command} · {aiResponse.model}</strong><button type="button" onClick={() => setAiResponse(null)} aria-label="Close AI response">×</button></div>
+          <pre>{aiResponse.answer}</pre>
+          <small>{aiResponse.input_tokens.toLocaleString()} input · {aiResponse.output_tokens.toLocaleString()} output tokens · Ephemeral</small>
+        </section>
+      )}
       {typingText && (
         <div className="typing-indicator" aria-live="polite">{typingText}</div>
       )}
@@ -270,7 +361,7 @@ export function ChatPanel({
         editingId={editingId}
         attachment={attachment}
         onChange={onComposerTextChange}
-        onSubmit={onSendMessage}
+        onSubmit={handleComposerSubmit}
         onCancelReply={onCancelReply}
         onCancelEdit={onCancelEdit}
         onAttachmentSelect={onAttachmentSelect}
@@ -279,6 +370,9 @@ export function ChatPanel({
         onSendSticker={onSendSticker}
         onNotify={onNotify}
       />
+      {snippetWorkbenchOpen && channel?.id && (
+        <CodeSnippetWorkbench channelId={channel.id} onClose={() => setSnippetWorkbenchOpen(false)} onNotify={onNotify} />
+      )}
     </>
   )
 }

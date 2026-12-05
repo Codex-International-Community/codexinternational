@@ -13,8 +13,9 @@ import type { IconName, Theme } from '../../types/common'
 import { Avatar } from '../common/Avatar'
 import { Icon } from '../common/Icon'
 import { USER_STATUS_OPTIONS } from '../common/ProfilePopover'
+import { SkillsRadarPanel } from '../common/SkillsRadarPanel'
 
-export type SettingsTab = 'account' | 'profile' | 'appearance' | 'language' | 'voice' | 'social' | 'workspace'
+export type SettingsTab = 'account' | 'profile' | 'appearance' | 'language' | 'voice' | 'social' | 'workspace' | 'skills'
 
 interface SettingsModalProps {
   open: boolean
@@ -38,6 +39,7 @@ interface SettingsModalProps {
   onToggleDeafen: () => void
   onStatusChange: (status: User['status']) => void
   onOpenThreads: () => void
+  onNotify?: (message: string) => void
   onLogout?: () => void
 }
 
@@ -72,6 +74,7 @@ const NAV_GROUPS: NavGroup[] = [
     group: 'WORKSPACE',
     items: [
       { id: 'workspace', label: 'Features & Status', icon: 'compass', keywords: 'features status communities dm media' },
+      { id: 'skills', label: 'Skills & Help Radar', icon: 'sparkles', keywords: 'skills tags help radar questions experts routing' },
     ],
   },
 ]
@@ -93,6 +96,7 @@ export function SettingsModal({
   onToggleDeafen,
   onStatusChange,
   onOpenThreads,
+  onNotify,
   onLogout,
 }: SettingsModalProps) {
   const displayNameId = useId()
@@ -791,6 +795,10 @@ export function SettingsModal({
                   </div>
                 </div>
               </>
+            )}
+
+            {activeTab === 'skills' && authUser && (
+              <SkillsRadarPanel currentUserId={authUser.id} isDev={authUser.platform_role === 'dev'} onNotify={onNotify} />
             )}
 
             {activeTab === 'workspace' && (
