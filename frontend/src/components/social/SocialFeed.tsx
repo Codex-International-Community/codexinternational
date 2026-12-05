@@ -286,7 +286,7 @@ export function SocialFeed({
           </div>
         )}
 
-        {!focusedPostId && <div className="social-feed-tabs" ref={tabsContainerRef} role="tablist" aria-label="Timeline filter">
+        {!focusedPostId && <div className="social-feed-tabs" ref={tabsContainerRef} role="tablist" aria-label="Timeline filter" data-tab-count={readOnly ? 2 : tabs.length}>
           {(readOnly ? tabs.filter((t) => t.id === 'for-you' || t.id === 'latest') : tabs).map((tab) => (
             <button
               type="button"
@@ -307,6 +307,7 @@ export function SocialFeed({
               type="button"
               className="social-mobile-activity-toggle"
               aria-expanded={mobileActivityOpen}
+              aria-controls="social-mobile-activity-panel"
               onClick={() => setMobileActivityOpen((open) => !open)}
             >
               <span className="social-mobile-activity-dot" aria-hidden="true" />
@@ -314,7 +315,7 @@ export function SocialFeed({
               {activities.length > 0 && <span className="social-mobile-activity-count">{activities.length}</span>}
             </button>
             {mobileActivityOpen && (
-              <div className="social-mobile-activity-panel">
+              <div className="social-mobile-activity-panel" id="social-mobile-activity-panel">
                 <SocialAside activities={activities} onFocusComposer={() => composerRef.current?.focus()} />
               </div>
             )}
