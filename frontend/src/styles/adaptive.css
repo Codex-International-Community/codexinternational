@@ -8380,3 +8380,96 @@ button.text-tag:hover {
   from { transform: translate3d(100%,0,0); opacity: .92; }
   to { transform: translate3d(0,0,0); opacity: 1; }
 }
+
+
+/* Threads layout correction: keep the desktop activity rail and the mobile
+   activity disclosure mutually exclusive, and remove the unused mobile header row. */
+@media (min-width: 768px) {
+  .app-shell.view-social .social-mobile-activity {
+    display: none !important;
+  }
+}
+
+@media (max-width: 767px) {
+  .app-shell.view-social .workspace {
+    grid-template-rows: 0 minmax(0, 1fr) var(--mobile-tabs-dock-height) !important;
+  }
+
+  .app-shell.view-social .topbar {
+    display: none !important;
+  }
+
+  .app-shell.view-social .social-mobile-activity {
+    display: block;
+    margin: 0 0 12px;
+  }
+
+  .app-shell.view-social .social-mobile-activity-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    min-height: 38px;
+    padding: 0 12px;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    background: var(--surface);
+    color: var(--text);
+    font: 650 .78rem/1 var(--landing-sans, system-ui, sans-serif);
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .app-shell.view-social .social-mobile-activity-toggle[aria-expanded="true"] {
+    border-color: var(--accent-border);
+    background: var(--accent-bg);
+    color: var(--accent);
+  }
+
+  .app-shell.view-social .social-mobile-activity-dot {
+    width: 7px;
+    height: 7px;
+    flex: 0 0 7px;
+    border-radius: 50%;
+    background: var(--accent);
+    box-shadow: 0 0 0 3px var(--accent-bg);
+  }
+
+  .app-shell.view-social .social-mobile-activity-count {
+    display: inline-grid;
+    min-width: 20px;
+    height: 20px;
+    place-items: center;
+    padding: 0 5px;
+    border-radius: 999px;
+    background: var(--accent-bg);
+    color: var(--accent);
+    font-size: .68rem;
+    font-weight: 800;
+  }
+
+  .app-shell.view-social .social-mobile-activity-panel {
+    margin-top: 9px;
+  }
+
+  .app-shell.view-social .social-mobile-activity-panel .social-right-panel {
+    display: flex !important;
+    width: 100%;
+    max-height: min(48dvh, 380px);
+    min-height: 0;
+    overflow: auto;
+    padding: 13px;
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    background: var(--side);
+  }
+
+  .app-shell.view-social .social-mobile-activity-panel .social-aside-section {
+    padding-bottom: 0;
+    border-bottom: 0;
+  }
+
+  .app-shell.view-social .social-mobile-activity-toggle:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+}
