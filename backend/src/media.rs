@@ -887,11 +887,22 @@ pub async fn upload_social(
     body: Bytes,
 ) -> Result<(StatusCode, Json<MediaUploadResponse>), AppError> {
     let (prepared, file_name) = prepare_direct_upload(&SOCIAL_UPLOAD_SPEC, &headers, body).await?;
-    let is_light_lambda_image = prepared.kind == "image"
+    let client_compressed = headers
+        .get("x-client-compressed")
+        .and_then(|v| v.to_str().ok())
+        .is_some_and(|v| v == "1" || v.eq_ignore_ascii_case("true"))
+        && ((prepared.kind == "image"
+            && matches!(prepared.mime_type.as_str(), "image/webp" | "image/jpeg")
+            && prepared.width.is_some_and(|w| w <= 1920)
+            && prepared.height.is_some_and(|h| h <= 1920))
+            || (prepared.kind == "video" && prepared.mime_type == "video/mp4"));
+    let is_light_lambda_image = !client_compressed
+        && prepared.kind == "image"
         && prepared.mime_type != "image/gif"
         && !state.config.aws_lambda_light_fn.trim().is_empty();
-    let is_video_lambda =
-        prepared.kind == "video" && !state.config.aws_lambda_heavy_fn.trim().is_empty();
+    let is_video_lambda = !client_compressed
+        && prepared.kind == "video"
+        && !state.config.aws_lambda_heavy_fn.trim().is_empty();
 
     let attachment = store_direct_upload(
         &state,
@@ -1317,11 +1328,20 @@ async fn invoke_light_media_lambda(
     invoke_lambda_event(fn_name, media_id, payload, "media").await
 }
 
+#[derive(Debug, Deserialize, Default)]
+#[serde(rename_all = "camelCase")]
+pub struct CompleteMediaRequest {
+    #[serde(default)]
+    pub client_compressed: bool,
+}
+
 pub async fn complete(
     State(state): State<Arc<AppState>>,
     auth: AuthUser,
     Path(media_id): Path<Uuid>,
+    body: Option<Json<CompleteMediaRequest>>,
 ) -> Result<Json<MediaUploadResponse>, AppError> {
+    let client_compressed_requested = body.is_some_and(|Json(req)| req.client_compressed);
     let row = sqlx::query_as::<_, (String, String, String, String, Option<i64>, String, String)>(
         "SELECT status, r2_key, file_name, mime_type, size_bytes, kind, quality_tier
          FROM media_assets
@@ -1430,7 +1450,7 @@ pub async fn complete(
     } else if kind == "image" {
         validate_image_dimensions(&downloaded).err()
     } else if kind == "file" && is_zip_or_office_mime(&mime_type) && !is_heavy_file {
-        validate_zip_bomb_if_archive(&mime_type, downloaded)
+        validate_zip_bomb_if_archive(&mime_type, downloaded.clone())
             .await
             .err()
     } else {
@@ -1444,9 +1464,22 @@ pub async fn complete(
         return Err(err);
     }
 
-    let use_video_lambda = kind == "video" && !state.config.aws_lambda_heavy_fn.trim().is_empty();
+    let client_compressed_ok = client_compressed_requested
+        && ((kind == "image"
+            && matches!(mime_type.as_str(), "image/webp" | "image/jpeg")
+            && image::ImageReader::new(std::io::Cursor::new(&downloaded))
+                .with_guessed_format()
+                .ok()
+                .and_then(|r| r.into_dimensions().ok())
+                .is_some_and(|(w, h)| w <= 1920 && h <= 1920))
+            || (kind == "video" && mime_type == "video/mp4"));
+
+    let use_video_lambda = !client_compressed_ok
+        && kind == "video"
+        && !state.config.aws_lambda_heavy_fn.trim().is_empty();
     let use_heavy_file_lambda = is_heavy_file;
-    let use_light_lambda = kind == "image"
+    let use_light_lambda = !client_compressed_ok
+        && kind == "image"
         && mime_type != "image/gif"
         && !state.config.aws_lambda_light_fn.trim().is_empty();
 

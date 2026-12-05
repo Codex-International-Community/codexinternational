@@ -347,6 +347,8 @@ export interface UploadProgressEvent {
   loaded: number
   total: number
   percent: number
+  phase?: 'compressing' | 'uploading'
+  detail?: string
 }
 
 export type UploadProgressHandler = (progress: UploadProgressEvent) => void
@@ -356,6 +358,7 @@ interface UploadRequestOptions {
   headers?: Record<string, string>
   withCredentials?: boolean
   onProgress?: UploadProgressHandler
+  signal?: AbortSignal
 }
 
 /** Upload a raw Blob/File and report browser-measured byte progress. */
@@ -377,6 +380,14 @@ export function uploadWithProgress<T>(
       return
     }
 
+    if (options.signal?.aborted) {
+      reject(new ApiError(0, 'UPLOAD_ABORTED', 'Media upload was cancelled.'))
+      return
+    }
+    const onAbortSignal = () => xhr.abort()
+    options.signal?.addEventListener('abort', onAbortSignal, { once: true })
+    const cleanupSignal = () => options.signal?.removeEventListener('abort', onAbortSignal)
+
     xhr.upload.addEventListener('progress', (event) => {
       const total = event.lengthComputable && event.total > 0 ? event.total : file.size
       const loaded = total > 0 ? Math.min(event.loaded, total) : 0
@@ -384,10 +395,12 @@ export function uploadWithProgress<T>(
         loaded,
         total,
         percent: total > 0 ? Math.min(100, Math.round((loaded / total) * 100)) : 100,
+        phase: 'uploading',
       })
     })
 
     xhr.onload = () => {
+      cleanupSignal()
       const status = xhr.status
       const responseText = xhr.responseText ?? ''
       let payload: unknown
@@ -418,8 +431,8 @@ export function uploadWithProgress<T>(
       resolve((payload === undefined ? undefined : payload) as T)
     }
 
-    xhr.onerror = () => reject(new ApiError(0, 'NETWORK_ERROR', 'Could not connect to the media upload endpoint.'))
-    xhr.onabort = () => reject(new ApiError(0, 'UPLOAD_ABORTED', 'Media upload was cancelled.'))
+    xhr.onerror = () => { cleanupSignal(); reject(new ApiError(0, 'NETWORK_ERROR', 'Could not connect to the media upload endpoint.')) }
+    xhr.onabort = () => { cleanupSignal(); reject(new ApiError(0, 'UPLOAD_ABORTED', 'Media upload was cancelled.')) }
     try {
       xhr.send(file)
     } catch {
@@ -434,6 +447,7 @@ export async function apiUpload<T>(
   fileName: string,
   extraHeaders: Record<string, string> = {},
   onProgress?: UploadProgressHandler,
+  signal?: AbortSignal,
 ): Promise<T> {
   let requestSession = memorySession
   if (requestSession && !requestSession.access_token && requestSession.device_id) {
@@ -455,11 +469,12 @@ export async function apiUpload<T>(
       headers,
       withCredentials: true,
       onProgress,
+      signal,
     })
   } catch (error) {
     if (error instanceof ApiError && error.status === 401 && (requestSession?.refresh_token || requestSession?.device_id)) {
       const refreshed = await refreshSessionOnce(requestSession.refresh_token || requestSession.device_id)
-      if (refreshed) return apiUpload<T>(path, file, fileName, extraHeaders, onProgress)
+      if (refreshed) return apiUpload<T>(path, file, fileName, extraHeaders, onProgress, signal)
       throw new ApiError(401, 'UNAUTHORIZED', 'Session expired. Please sign in again.')
     }
     throw error

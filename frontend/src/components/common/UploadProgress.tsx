@@ -1,13 +1,17 @@
-export type UploadProgressStatus = 'uploading' | 'processing' | 'complete' | 'error'
+import { Icon } from './Icon'
+
+export type UploadProgressStatus = 'compressing' | 'uploading' | 'processing' | 'complete' | 'error'
 
 interface UploadProgressProps {
   label: string
   progress: number
   phase: UploadProgressStatus
+  statusDetail?: string
   error?: string
   previewUrl?: string
   mediaType?: string
   onRetry?: () => void
+  onCancel?: () => void
 }
 
 function formatFileKind(mediaType?: string): string {
@@ -21,22 +25,28 @@ export function UploadProgress({
   label,
   progress,
   phase,
+  statusDetail,
   error,
   previewUrl,
   mediaType,
   onRetry,
+  onCancel,
 }: UploadProgressProps) {
   const safeProgress = Math.max(0, Math.min(100, Math.round(progress)))
   const kind = formatFileKind(mediaType)
   const isVideo = mediaType?.startsWith('video/')
   const hasVisualPreview = Boolean(previewUrl && (isVideo || mediaType?.startsWith('image/')))
-  const statusText = phase === 'uploading'
-    ? `Uploading ${kind.toLowerCase()}`
-    : phase === 'processing'
-      ? `Finishing ${kind.toLowerCase()}…`
-      : phase === 'complete'
-        ? `${kind === 'PHOTO' ? 'Photo' : kind === 'VIDEO' ? 'Video' : kind} uploaded`
-        : `Could not upload ${kind.toLowerCase()}`
+  const canCancel = Boolean(onCancel && (phase === 'compressing' || phase === 'uploading'))
+  const statusText = statusDetail
+    || (phase === 'compressing'
+      ? `Compressing ${kind.toLowerCase()}…`
+      : phase === 'uploading'
+        ? `Uploading ${kind.toLowerCase()}`
+        : phase === 'processing'
+          ? `Finishing ${kind.toLowerCase()}…`
+          : phase === 'complete'
+            ? `${kind === 'PHOTO' ? 'Photo' : kind === 'VIDEO' ? 'Video' : kind} uploaded`
+            : `Could not upload ${kind.toLowerCase()}`)
 
   return (
     <div className={`upload-progress upload-progress--${phase}`} role={phase === 'error' ? 'alert' : 'status'} aria-live="polite">
@@ -77,6 +87,17 @@ export function UploadProgress({
               <small>{error || statusText}</small>
             </span>
             <span className="upload-progress-value" aria-hidden="true">{safeProgress}%</span>
+            {canCancel && (
+              <button
+                type="button"
+                className="upload-progress-cancel"
+                onClick={onCancel}
+                aria-label={`Cancel ${label}`}
+                title="Cancel"
+              >
+                <Icon name="close" size={14} />
+              </button>
+            )}
           </div>
           <div className="upload-progress-track" role="progressbar" aria-label={`Upload progress for ${label}`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={safeProgress}>
             <span className="upload-progress-fill" style={{ width: `${safeProgress}%` }} />

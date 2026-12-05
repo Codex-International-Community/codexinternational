@@ -101,6 +101,8 @@ export function SocialPostCard({
   const [uploadingReplyMedia, setUploadingReplyMedia] = useState(false)
   const [replyUploadProgress, setReplyUploadProgress] = useState(0)
   const [replyUploadPhase, setReplyUploadPhase] = useState<UploadProgressStatus | null>(null)
+  const [replyUploadDetail, setReplyUploadDetail] = useState<string | undefined>()
+  const replyUploadAbortRef = useRef<AbortController | null>(null)
   const [replyUploadError, setReplyUploadError] = useState('')
   const [replyUploadLabel, setReplyUploadLabel] = useState('Reply media')
   const replyUploadResetTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
@@ -197,34 +199,59 @@ export function SocialPostCard({
     setReplyPreviewUrl(undefined)
   }
 
+  const cancelReplyUpload = () => {
+    replyUploadAbortRef.current?.abort()
+    replyUploadAbortRef.current = null
+    setReplyUploadPhase(null)
+    setReplyUploadDetail(undefined)
+    setReplyUploadProgress(0)
+    clearReplyPreview()
+    pendingReplyFileRef.current = null
+  }
+
   const uploadReplyFile = async (file: File) => {
     if (replyUploadResetTimerRef.current) window.clearTimeout(replyUploadResetTimerRef.current)
+    replyUploadAbortRef.current?.abort()
+    const controller = new AbortController()
+    replyUploadAbortRef.current = controller
     setUploadingReplyMedia(true)
     setReplyUploadProgress(0)
-    setReplyUploadPhase('uploading')
+    setReplyUploadPhase('compressing')
+    setReplyUploadDetail(undefined)
     setReplyUploadError('')
     setReplyUploadLabel(file.name)
     try {
       const res = await uploadSocialMedia(file, (update) => {
+        if (update.phase === 'compressing') {
+          setReplyUploadPhase('compressing')
+          setReplyUploadDetail(update.detail)
+          setReplyUploadProgress(update.percent)
+          return
+        }
+        setReplyUploadDetail(undefined)
         setReplyUploadProgress(update.percent)
-        if (update.percent >= 100) setReplyUploadPhase('processing')
-      })
+        setReplyUploadPhase(update.percent >= 100 ? 'processing' : 'uploading')
+      }, controller.signal)
       setReplyMediaUrl(res.url)
       setReplyMediaName(res.name)
       setReplyMediaType(file.type)
       setReplyUploadProgress(100)
       setReplyUploadPhase('complete')
+      setReplyUploadDetail(undefined)
       replyUploadResetTimerRef.current = window.setTimeout(() => {
         setReplyUploadPhase(null)
         clearReplyPreview()
         pendingReplyFileRef.current = null
       }, 1400)
     } catch (error) {
+      if (controller.signal.aborted) return
       const message = error instanceof Error ? error.message : 'Media upload failed.'
       setReplyUploadPhase('error')
+      setReplyUploadDetail(undefined)
       setReplyUploadError(message)
       onNotify?.(message)
     } finally {
+      if (replyUploadAbortRef.current === controller) replyUploadAbortRef.current = null
       setUploadingReplyMedia(false)
       if (replyFileRef.current) replyFileRef.current.value = ''
     }
@@ -863,10 +890,12 @@ export function SocialPostCard({
                 label={replyUploadLabel}
                 progress={replyUploadProgress}
                 phase={replyUploadPhase}
+                statusDetail={replyUploadDetail}
                 error={replyUploadError}
                 previewUrl={replyPreviewUrl}
                 mediaType={replyMediaType}
                 onRetry={retryReplyUpload}
+                onCancel={cancelReplyUpload}
               />
             )}
 

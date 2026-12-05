@@ -288,8 +288,10 @@ export function WorkspacePage({
   const [attachment, setAttachment] = useState<Attachment | null>(null)
   const [attachmentFile, setAttachmentFile] = useState<File | null>(null)
   const [attachmentUploadProgress, setAttachmentUploadProgress] = useState<number | null>(null)
-  const [attachmentUploadPhase, setAttachmentUploadPhase] = useState<'uploading' | 'processing' | 'complete' | 'error' | null>(null)
+  const [attachmentUploadPhase, setAttachmentUploadPhase] = useState<'compressing' | 'uploading' | 'processing' | 'complete' | 'error' | null>(null)
+  const [attachmentUploadDetail, setAttachmentUploadDetail] = useState<string | undefined>(undefined)
   const [attachmentUploadError, setAttachmentUploadError] = useState('')
+  const attachmentUploadAbortRef = useRef<AbortController | null>(null)
   const [muted, setMuted] = useState(false)
   const [cameraOn, setCameraOn] = useState(false)
   const [screenSharing, setScreenSharing] = useState(false)
@@ -1537,21 +1539,35 @@ export function WorkspacePage({
             })
           : undefined
         attachmentUploadAttempted = true
+        attachmentUploadAbortRef.current?.abort()
+        const uploadController = new AbortController()
+        attachmentUploadAbortRef.current = uploadController
         setAttachmentUploadProgress(0)
-        setAttachmentUploadPhase('uploading')
+        setAttachmentUploadPhase('compressing')
+        setAttachmentUploadDetail(undefined)
         setAttachmentUploadError('')
         const uploaded = await uploadChatMedia(
           attachmentFile,
           activeChatChannelId,
           durationSecs,
           (progress) => {
+            if (progress.phase === 'compressing') {
+              setAttachmentUploadPhase('compressing')
+              setAttachmentUploadDetail(progress.detail)
+              setAttachmentUploadProgress(progress.percent)
+              return
+            }
+            setAttachmentUploadDetail(undefined)
             setAttachmentUploadProgress(progress.percent)
             setAttachmentUploadPhase(progress.percent >= 100 ? 'processing' : 'uploading')
           },
+          uploadController.signal,
         )
+        attachmentUploadAbortRef.current = null
         attachmentUploadComplete = true
         setAttachmentUploadProgress(100)
         setAttachmentUploadPhase('complete')
+        setAttachmentUploadDetail(undefined)
         mediaId = uploaded.attachment.id
         setAttachment((previous) => {
           if (!previous) return previous
@@ -2197,7 +2213,16 @@ export function WorkspacePage({
                 attachment={attachment}
                 attachmentUploadProgress={attachmentUploadProgress}
                 attachmentUploadPhase={attachmentUploadPhase}
+                attachmentUploadDetail={attachmentUploadDetail}
                 attachmentUploadError={attachmentUploadError}
+                onCancelAttachmentUpload={() => {
+                  attachmentUploadAbortRef.current?.abort()
+                  attachmentUploadAbortRef.current = null
+                  setAttachmentUploadProgress(null)
+                  setAttachmentUploadPhase(null)
+                  setAttachmentUploadDetail(undefined)
+                  setAttachmentUploadError('')
+                }}
                 onComposerTextChange={(value) => {
                   setComposer(value)
                   if (value.trim() && chatSocketRef.current?.readyState === WebSocket.OPEN && chatSocketReadyRef.current && activeChatChannelId) {

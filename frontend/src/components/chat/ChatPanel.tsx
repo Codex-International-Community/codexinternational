@@ -29,7 +29,9 @@ interface ChatPanelProps {
   attachment: Attachment | null
   attachmentUploadProgress?: number | null
   attachmentUploadPhase?: UploadProgressStatus | null
+  attachmentUploadDetail?: string
   attachmentUploadError?: string
+  onCancelAttachmentUpload?: () => void
   onComposerTextChange: (value: string) => void
   typingText?: string
   onSendMessage: (e?: FormEvent) => void
@@ -104,7 +106,9 @@ export function ChatPanel({
   attachment,
   attachmentUploadProgress = null,
   attachmentUploadPhase = null,
+  attachmentUploadDetail,
   attachmentUploadError = '',
+  onCancelAttachmentUpload,
   onComposerTextChange,
   typingText = '',
   onSendMessage,
@@ -370,8 +374,10 @@ export function ChatPanel({
         attachment={attachment}
         uploadProgress={attachmentUploadProgress}
         uploadPhase={attachmentUploadPhase}
+        uploadDetail={attachmentUploadDetail}
         uploadError={attachmentUploadError}
         onRetryUpload={() => onSendMessage()}
+        onCancelUpload={onCancelAttachmentUpload}
         onChange={onComposerTextChange}
         onSubmit={handleComposerSubmit}
         onCancelReply={onCancelReply}

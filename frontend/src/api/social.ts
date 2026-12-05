@@ -1,4 +1,5 @@
 import { apiRequest, getSession, uploadWithProgress, type UploadProgressHandler } from './client'
+import { compressMediaInWorker } from '../utils/mediaCompressor'
 import type { SocialPost, SocialReply, SocialStickerRef, SocialTab } from '../types/social'
 
 export interface SocialStickerDto {
@@ -163,18 +164,29 @@ export async function getSocialPost(postId: string, currentUsername?: string): P
 export async function uploadSocialMedia(
   file: File,
   onProgress?: UploadProgressHandler,
+  signal?: AbortSignal,
 ): Promise<{ url: string; name: string }> {
   const session = getSession()
+  const tier = session?.user?.can_bypass_compress ? 'pro' : 'standard'
+  const prepared = await compressMediaInWorker(file, {
+    purpose: 'social',
+    tier,
+    signal,
+    onProgress: (percent, detail) =>
+      onProgress?.({ loaded: percent, total: 100, percent, phase: 'compressing', detail }),
+  })
+  const uploadFile = prepared.file
   const headers: Record<string, string> = {
-    'Content-Type': file.type || 'application/octet-stream',
-    'x-file-name': file.name || 'media',
+    'Content-Type': uploadFile.type || 'application/octet-stream',
+    'x-file-name': uploadFile.name || 'media',
   }
+  if (prepared.clientCompressed) headers['X-Client-Compressed'] = '1'
   if (session?.access_token) headers.Authorization = `Bearer ${session.access_token}`
 
   const json = await uploadWithProgress<{ attachment: { url: string; name: string } }>(
     `${API_BASE}/api/v1/media/social`,
-    file,
-    { method: 'POST', headers, withCredentials: true, onProgress },
+    uploadFile,
+    { method: 'POST', headers, withCredentials: true, onProgress, signal },
   )
   return { url: json.attachment.url, name: json.attachment.name }
 }
