@@ -2,7 +2,6 @@ import { useEffect, useMemo, useRef, useState, type FormEvent, type RefObject, t
 import { extractHashtags } from '../common/TaggedText'
 import type { MentionCandidate } from '../common/TagAutocomplete'
 import type { SocialActivityItem } from '../../api/social'
-import { SocialAside } from './SocialAside'
 import { SocialComposer, type SocialPublishPayload, type SocialReplyPayload } from './SocialComposer'
 import { SocialPostCard, type ReplySubmitPayload } from './SocialPostCard'
 import type { User } from '../../types/chat'
@@ -86,7 +85,6 @@ export function SocialFeed({
   const [replyTarget, setReplyTarget] = useState<{ id: string; handle: string } | null>(null)
   const [replyDraft, setReplyDraft] = useState('')
   const [activeTagFilter, setActiveTagFilter] = useState<string | null>(null)
-  const [mobileActivityOpen, setMobileActivityOpen] = useState(false)
   const [mobileNavHidden, setMobileNavHidden] = useState(false)
   const tabsContainerRef = useRef<HTMLDivElement | null>(null)
   const scrollContainerRef = useRef<HTMLDivElement | null>(null)
@@ -300,29 +298,6 @@ export function SocialFeed({
             </button>
           ))}
         </div>}
-
-        {!focusedPostId && !readOnly && (
-          <div className="social-mobile-activity" data-mobile-nav-hidden={mobileNavHidden ? 'true' : 'false'}>
-            <button
-              type="button"
-              className="social-mobile-activity-toggle"
-              aria-expanded={mobileActivityOpen}
-              aria-controls="social-mobile-activity-panel"
-              onClick={() => setMobileActivityOpen((open) => !open)}
-            >
-              <span className="social-mobile-activity-dot" aria-hidden="true" />
-              Your activity
-              {activities.length > 0 && <span className="social-mobile-activity-count">{activities.length}</span>}
-            </button>
-            {mobileActivityOpen && (
-              <div className="social-mobile-activity-panel" id="social-mobile-activity-panel">
-                <SocialAside activities={activities} onFocusComposer={() => composerRef.current?.focus()} />
-              </div>
-            )}
-          </div>
-        )}
-
-
 
         {!focusedPostId && !readOnly && <SocialComposer
           currentUser={currentUser}

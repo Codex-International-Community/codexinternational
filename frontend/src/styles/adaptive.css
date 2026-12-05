@@ -8559,8 +8559,9 @@ button.text-tag:hover {
   }
 }
 
-/* Threads layout source-of-truth.
-   Keep the feed/sidebar as one desktop grid and switch to one-column flow on mobile. */
+/* Threads layout — single layout contract.
+   Tabs stay in normal flow (sticky paint was producing a duplicated row in Firefox).
+   The activity stream is a desktop rail; it is not injected between mobile feed controls. */
 .app-shell.view-social .workspace-body {
   display: grid !important;
   grid-template-columns: minmax(0, 1fr) 286px !important;
@@ -8570,9 +8571,10 @@ button.text-tag:hover {
 }
 
 .app-shell.view-social .workspace-body > .chat-panel {
+  display: flex;
+  width: 100%;
   min-width: 0;
   min-height: 0;
-  width: 100%;
   overflow: hidden;
 }
 
@@ -8585,6 +8587,7 @@ button.text-tag:hover {
   overflow-x: hidden;
   overflow-y: auto;
   box-sizing: border-box;
+  overscroll-behavior: contain;
 }
 
 .app-shell.view-social .social-feed-column {
@@ -8592,8 +8595,29 @@ button.text-tag:hover {
   width: min(100%, 780px);
   max-width: 100%;
   min-width: 0;
-  margin-inline: auto;
+  margin: 0 auto;
+  padding: 22px clamp(20px, 3vw, 36px) 64px;
   box-sizing: border-box;
+}
+
+.app-shell.view-social .social-feed-tabs {
+  position: static !important;
+  display: flex;
+  width: 100%;
+  min-width: 0;
+  margin: 0 0 18px !important;
+  padding: 0;
+  overflow: visible;
+  background: transparent;
+  border-bottom: 1px solid var(--line);
+}
+
+.app-shell.view-social .social-feed-tabs button {
+  flex: 0 0 auto;
+}
+
+.app-shell.view-social .social-mobile-activity {
+  display: none !important;
 }
 
 .app-shell.view-social .social-right-panel {
@@ -8603,14 +8627,6 @@ button.text-tag:hover {
   max-width: 286px;
   min-height: 0;
   box-sizing: border-box;
-}
-
-.app-shell.view-social .social-mobile-activity {
-  display: none !important;
-}
-
-.app-shell.view-social .social-feed-column > .social-feed-tabs ~ .social-feed-tabs {
-  display: none !important;
 }
 
 @media (max-width: 767px) {
@@ -8625,7 +8641,6 @@ button.text-tag:hover {
   .app-shell.view-social .workspace-body {
     display: flex !important;
     flex-direction: column;
-    grid-template-columns: minmax(0, 1fr) !important;
     min-width: 0;
     min-height: 0;
     overflow: hidden;
@@ -8651,12 +8666,10 @@ button.text-tag:hover {
     min-height: 0;
     overflow-x: hidden;
     overflow-y: auto;
-    overscroll-behavior: contain;
     padding: 0;
   }
 
   .app-shell.view-social .social-feed-column {
-    display: block;
     width: 100%;
     max-width: 100%;
     min-width: 0;
@@ -8667,22 +8680,20 @@ button.text-tag:hover {
   }
 
   .app-shell.view-social .social-feed-tabs {
-    position: sticky;
-    top: 0;
-    z-index: 30;
+    position: static !important;
     display: grid !important;
     grid-template-columns: repeat(4, minmax(0, 1fr));
     align-items: stretch;
-    justify-content: stretch;
     gap: 0;
     width: calc(100% + 28px);
     min-width: 0;
     min-height: 54px;
-    margin: 0 -14px;
+    margin: 0 -14px 12px !important;
     padding: 0 8px;
     overflow: hidden;
     border-bottom: 1px solid var(--line);
     background: var(--workspace);
+    box-shadow: none !important;
   }
 
   .app-shell.view-social .social-feed-tabs[data-tab-count="2"] {
@@ -8695,14 +8706,13 @@ button.text-tag:hover {
     justify-content: center;
     width: 100%;
     min-width: 0;
-    min-height: 54px;
     height: 54px;
+    min-height: 54px;
     padding: 0 3px;
     overflow: hidden;
     font-size: clamp(10px, 3.35vw, 13px);
     line-height: 1;
     white-space: nowrap;
-    text-overflow: clip;
     transform: none !important;
   }
 
@@ -8711,70 +8721,9 @@ button.text-tag:hover {
     font-weight: 800;
   }
 
-  .app-shell.view-social .social-mobile-activity {
-    display: flex !important;
-    align-items: center;
-    justify-content: flex-end;
-    width: 100%;
-    margin: 8px 0 12px;
-  }
-
-  .app-shell.view-social .social-mobile-activity-toggle {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 8px;
-    min-height: 34px;
-    padding: 0 11px;
-    border: 1px solid var(--line);
-    border-radius: 999px;
-    background: var(--surface);
-    color: var(--muted);
-    font: 650 .75rem/1 var(--landing-sans, system-ui, sans-serif);
-    cursor: pointer;
-  }
-
-  .app-shell.view-social .social-mobile-activity-toggle[aria-expanded="true"] {
-    border-color: var(--accent-border);
-    background: var(--accent-bg);
-    color: var(--accent);
-  }
-
-  .app-shell.view-social .social-mobile-activity-panel {
-    width: 100%;
-    margin-top: 8px;
-    padding: 10px;
-    box-sizing: border-box;
-    border: 1px solid var(--line);
-    border-radius: 12px;
-    background: var(--surface);
-  }
-
-  .app-shell.view-social .social-mobile-activity-panel .social-right-panel {
-    display: flex !important;
-    width: 100%;
-    max-width: none;
-    max-height: min(42dvh, 340px);
-    min-height: 0;
-    overflow: auto;
-    padding: 0;
-    border: 0;
-    background: transparent;
-  }
-
-  .app-shell.view-social .social-mobile-activity-panel .social-aside-section {
-    width: 100%;
-    padding: 0;
-    border: 0;
-  }
-
-  .app-shell.view-social .social-mobile-activity-panel .social-activity-list {
-    gap: 7px;
-  }
-
-  .app-shell.view-social .social-composer,
-  .app-shell.view-social .social-composer--reply {
+  .app-shell.view-social .social-feed-column > .social-composer {
     max-width: none !important;
+    width: 100%;
   }
 }
 
@@ -8786,8 +8735,8 @@ button.text-tag:hover {
 
   .app-shell.view-social .social-feed-tabs {
     width: calc(100% + 24px);
-    margin-right: -12px;
-    margin-left: -12px;
+    margin-right: -12px !important;
+    margin-left: -12px !important;
     padding-inline: 6px;
   }
 
