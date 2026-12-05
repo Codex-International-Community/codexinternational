@@ -2,7 +2,7 @@ mod compressor;
 mod webhook;
 mod zip_guard;
 
-use std::sync::Arc;
+use std::{sync::Arc, time::Duration};
 
 use anyhow::{Context, Result};
 use aws_config::BehaviorVersion;
@@ -127,8 +127,22 @@ async fn function_handler(
     event: LambdaEvent<MediaJobPayload>,
 ) -> Result<MediaJobResult, LambdaError> {
     let payload = event.payload;
+    if payload.media_id.is_empty()
+        || !payload
+            .media_id
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_')
+    {
+        return Err(anyhow::anyhow!("invalid media_id").into());
+    }
     let kind = payload.kind.as_deref().unwrap_or("image");
-    let callback_url = ctx.webhook_url.clone();
+    if !matches!(kind, "image" | "file") {
+        return Err(anyhow::anyhow!("unsupported light media kind: {kind}").into());
+    }
+    let callback_url = ctx
+        .webhook_url
+        .clone()
+        .or_else(|| payload.callback_url.filter(|u| u.starts_with("https://")));
 
     tracing::info!(
         media_id = %payload.media_id,
@@ -262,17 +276,26 @@ async fn function_handler(
     };
 
     let size_bytes = compressed.bytes.len();
+    let dest_key = if compressed.mime_type == "image/jpeg" {
+        payload
+            .dest_key
+            .strip_suffix(".webp")
+            .map(|stem| format!("{stem}.jpg"))
+            .unwrap_or_else(|| payload.dest_key.clone())
+    } else {
+        payload.dest_key.clone()
+    };
 
     ctx.s3
         .put_object()
         .bucket(&ctx.bucket)
-        .key(&payload.dest_key)
+        .key(&dest_key)
         .content_type(compressed.mime_type)
         .cache_control("public, max-age=31536000, immutable")
         .body(ByteStream::from(compressed.bytes))
         .send()
         .await
-        .context("failed to upload compressed WebP image to R2")?;
+        .context("failed to upload compressed image to R2")?;
 
     if let Some(url) = callback_url
         && !ctx.webhook_secret.is_empty()
@@ -280,7 +303,7 @@ async fn function_handler(
         let cb = MediaReadyCallback {
             media_id: payload.media_id.clone(),
             status: "READY".to_string(),
-            r2_key: Some(payload.dest_key.clone()),
+            r2_key: Some(dest_key.clone()),
             r2_thumb_key: None,
             error_reason: None,
             client_bypass: false,
@@ -295,7 +318,7 @@ async fn function_handler(
     Ok(MediaJobResult {
         media_id: payload.media_id,
         status: "READY",
-        dest_key: Some(payload.dest_key),
+        dest_key: Some(dest_key),
         size_bytes,
         width: compressed.width,
         height: compressed.height,
@@ -326,10 +349,13 @@ async fn main() -> Result<(), LambdaError> {
         "LAMBDA_WEBHOOK_SECRET must not be empty"
     );
 
+    let http = reqwest::Client::builder()
+        .timeout(Duration::from_secs(15))
+        .build()?;
     let ctx = Arc::new(AppContext {
         s3: build_r2_client(&account_id, &access_key, &secret_key),
         bucket,
-        http: reqwest::Client::new(),
+        http,
         webhook_url,
         webhook_secret,
     });

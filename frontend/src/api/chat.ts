@@ -1,4 +1,5 @@
 import { apiRequest, apiUpload, getSession, uploadWithProgress, type UploadProgressHandler } from './client'
+import { compressMediaInWorker } from '../utils/mediaCompressor'
 import type { Message } from '../types/chat'
 
 export interface ChatMessageWire {
@@ -107,8 +108,19 @@ export async function uploadChatMedia(
   channelId: string,
   durationSecs?: number,
   onProgress?: UploadProgressHandler,
+  signal?: AbortSignal,
 ): Promise<ChatMediaUploadResult> {
-  const safeName = file.name
+  const user = getSession()?.user
+  const tier = user?.can_bypass_compress ? 'pro' : 'standard'
+  const prepared = await compressMediaInWorker(file, {
+    purpose: 'chat',
+    tier,
+    signal,
+    onProgress: (percent, detail) =>
+      onProgress?.({ loaded: percent, total: 100, percent, phase: 'compressing', detail }),
+  })
+  const uploadFile = prepared.file
+  const safeName = uploadFile.name
     .replace(/[^a-zA-Z0-9._-]/g, '_')
     .replace(/^\.+/, '')
     .slice(0, 120) || 'attachment'
@@ -120,28 +132,33 @@ export async function uploadChatMedia(
         purpose: 'chat',
         channelId,
         fileName: safeName,
-        mimeType: file.type || 'application/octet-stream',
-        sizeBytes: file.size,
+        mimeType: uploadFile.type || 'application/octet-stream',
+        sizeBytes: uploadFile.size,
         clientChecked: true,
+        clientCompressed: prepared.clientCompressed,
         ...(durationSecs !== undefined ? { durationSecs } : {}),
       },
     })
 
-    await uploadWithProgress<void>(presign.uploadUrl, file, {
+    await uploadWithProgress<void>(presign.uploadUrl, uploadFile, {
       method: 'PUT',
-      headers: { 'Content-Type': file.type || 'application/octet-stream' },
+      headers: { 'Content-Type': uploadFile.type || 'application/octet-stream' },
       onProgress,
+      signal,
     })
 
     return await apiRequest<ChatMediaUploadResult>(`/api/v1/media/${presign.mediaId}/complete`, {
       method: 'POST',
+      body: { clientCompressed: prepared.clientCompressed },
     })
   } catch (error) {
+    if (signal?.aborted) throw error
     console.warn('Direct R2 presigned upload fallback to server proxy:', error)
-    return apiUpload<ChatMediaUploadResult>('/api/v1/media', file, safeName, {
+    return apiUpload<ChatMediaUploadResult>('/api/v1/media', uploadFile, safeName, {
       'X-Channel-Id': channelId,
       'X-Media-Checked': '1',
-    }, onProgress)
+      ...(prepared.clientCompressed ? { 'X-Client-Compressed': '1' } : {}),
+    }, onProgress, signal)
   }
 }
 

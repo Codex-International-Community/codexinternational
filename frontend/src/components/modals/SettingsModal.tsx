@@ -71,7 +71,7 @@ const NAV_GROUPS: NavGroup[] = [
     ],
   },
   {
-    group: 'WORKSPACE',
+    group: 'COMMUNITY TOOLS',
     items: [
       { id: 'workspace', label: 'Features & Status', icon: 'compass', keywords: 'features status communities dm media' },
       { id: 'skills', label: 'Skills & Help Radar', icon: 'sparkles', keywords: 'skills tags help radar questions experts routing' },
@@ -341,9 +341,6 @@ export function SettingsModal({
               <Icon name="arrowLeft" size={18} />
             </button>
             <h2>{activeTitle}</h2>
-            <button type="button" className="settings-desktop-close" onClick={onClose} aria-label="Close settings" title="Close settings">
-              <Icon name="close" size={18} />
-            </button>
           </header>
 
           <div className="settings-pane-body">

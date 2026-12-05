@@ -39,6 +39,12 @@ pub struct CreatePostRequest {
 }
 
 #[derive(Debug, Deserialize)]
+pub struct UpdatePostRequest {
+    #[serde(default)]
+    pub content: String,
+}
+
+#[derive(Debug, Deserialize)]
 pub struct CreateReplyRequest {
     #[serde(default)]
     pub content: String,

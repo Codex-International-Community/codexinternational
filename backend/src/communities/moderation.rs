@@ -59,6 +59,15 @@ pub struct UnbanMemberResponse {
     pub unbanned: bool,
 }
 
+#[derive(Debug, Serialize)]
+pub struct CommunityBanEntry {
+    pub user_id: Uuid,
+    pub username: String,
+    pub display_name: Option<String>,
+    pub reason: String,
+    pub expires_at: Option<DateTime<Utc>>,
+}
+
 struct ModerationContext {
     is_actor_owner: bool,
     actor_pos: i32,
@@ -329,4 +338,58 @@ pub async fn unban_member(
         user_id: target_user_id,
         unbanned: true,
     }))
+}
+
+/// `GET /api/v1/communities/{community_id}/bans`
+pub async fn list_bans(
+    State(state): State<Arc<AppState>>,
+    auth: AuthUser,
+    Path(community_id): Path<Uuid>,
+) -> Result<Json<Vec<CommunityBanEntry>>, AppError> {
+    let row = sqlx::query_as::<_, (Option<Uuid>, Option<i64>)>(
+        "SELECT c.owner_id, ar.permissions
+         FROM communities c
+         LEFT JOIN community_members am ON am.community_id = c.id AND am.user_id = $2
+         LEFT JOIN community_roles ar ON ar.id = am.role_id
+         WHERE c.id = $1",
+    )
+    .bind(community_id)
+    .bind(auth.user_id)
+    .fetch_optional(&state.pg)
+    .await?
+    .ok_or_else(|| AppError::NotFound("community not found".to_string()))?;
+
+    let is_owner = row.0 == Some(auth.user_id);
+    if !is_owner && !has_permission(row.1.unwrap_or(0), PERM_MODERATE_MEMBERS) {
+        return Err(AppError::Forbidden(
+            "missing MODERATE_MEMBERS permission".to_string(),
+        ));
+    }
+
+    let rows = sqlx::query_as::<_, (Uuid, String, Option<String>, String, Option<DateTime<Utc>>)>(
+        "SELECT cb.user_id, u.username, u.display_name, cb.reason, cb.expires_at
+         FROM community_bans cb
+         JOIN users u ON u.id = cb.user_id
+         WHERE cb.community_id = $1
+           AND (cb.expires_at IS NULL OR cb.expires_at > NOW())
+         ORDER BY u.username ASC",
+    )
+    .bind(community_id)
+    .fetch_all(&state.pg)
+    .await?;
+
+    let entries = rows
+        .into_iter()
+        .map(
+            |(user_id, username, display_name, reason, expires_at)| CommunityBanEntry {
+                user_id,
+                username,
+                display_name,
+                reason,
+                expires_at,
+            },
+        )
+        .collect();
+
+    Ok(Json(entries))
 }

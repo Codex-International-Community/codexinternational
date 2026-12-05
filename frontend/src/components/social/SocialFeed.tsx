@@ -31,6 +31,7 @@ interface SocialFeedProps {
   onToggleFollow: (handle: string) => void
   onToggleAction: (id: string, action: 'liked' | 'reposted' | 'saved') => void
   onSubmitReply: (e: FormEvent, id: string, payload: ReplySubmitPayload, reset: () => void) => void
+  onEditPost?: (postId: string, content: string) => Promise<void>
   onDeletePost: (postId: string) => void
   onDeleteReply: (postId: string, replyId: string) => void
   onSaveSticker: (stickerId: string) => void
@@ -64,6 +65,7 @@ export function SocialFeed({
   onToggleFollow,
   onToggleAction,
   onSubmitReply,
+  onEditPost,
   onDeletePost,
   onDeleteReply,
   onSaveSticker,
@@ -319,6 +321,21 @@ export function SocialFeed({
           </div>
         )}
 
+        {!focusedPostId && <div className="social-feed-tabs" ref={tabsContainerRef} role="tablist" aria-label="Timeline filter">
+          {(readOnly ? tabs.filter((t) => t.id === 'for-you' || t.id === 'latest') : tabs).map((tab) => (
+            <button
+              type="button"
+              role="tab"
+              aria-selected={socialTab === tab.id}
+              key={tab.id}
+              className={socialTab === tab.id ? 'active' : ''}
+              onClick={() => onTabChange(tab.id)}
+            >
+              {tab.label}
+            </button>
+          ))}
+        </div>}
+
         {!focusedPostId && !readOnly && <SocialComposer
           currentUser={currentUser}
           inputRef={composerRef}
@@ -381,6 +398,7 @@ export function SocialFeed({
               onToggleReplyForm={handleToggleReplyForm}
               onReplyDraftChange={setReplyDraft}
               onSubmitReply={handleSubmitReply}
+              onEditPost={onEditPost}
               onDeletePost={onDeletePost}
               onDeleteReply={onDeleteReply}
               onSaveSticker={onSaveSticker}

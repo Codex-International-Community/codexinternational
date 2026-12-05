@@ -20,7 +20,9 @@ pub fn router() -> Router<Arc<AppState>> {
         )
         .route(
             "/posts/{id}",
-            get(handlers::get_post).delete(handlers::delete_post),
+            get(handlers::get_post)
+                .patch(handlers::update_post)
+                .delete(handlers::delete_post),
         )
         .route("/posts/{id}/replies", post(handlers::create_reply))
         .route("/replies/{id}", delete(handlers::delete_reply))

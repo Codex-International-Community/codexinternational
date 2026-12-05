@@ -64,9 +64,11 @@ export function SocialComposer({
   const [uploadingMedia, setUploadingMedia] = useState(false)
   const [uploadProgress, setUploadProgress] = useState(0)
   const [uploadPhase, setUploadPhase] = useState<UploadProgressStatus | null>(null)
+  const [uploadDetail, setUploadDetail] = useState<string | undefined>()
   const [uploadError, setUploadError] = useState('')
   const [uploadLabel, setUploadLabel] = useState('Media attachment')
   const uploadResetTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const uploadAbortRef = useRef<AbortController | null>(null)
   const [selectedSticker, setSelectedSticker] = useState<StickerItem | undefined>()
   const [pickerOpen, setPickerOpen] = useState(false)
   const [pickerMenuOpen, setPickerMenuOpen] = useState(false)
@@ -80,25 +82,46 @@ export function SocialComposer({
     setUploadPreviewUrl(undefined)
   }
 
+  const cancelUpload = () => {
+    uploadAbortRef.current?.abort()
+    uploadAbortRef.current = null
+    setUploadPhase(null)
+    setUploadDetail(undefined)
+    setUploadProgress(0)
+    clearUploadPreview()
+    pendingMediaFilesRef.current = []
+  }
+
   const uploadFiles = async (list: File[]) => {
     if (list.length === 0) return
     const totalBytes = list.reduce((sum, file) => sum + file.size, 0)
     const loadedByFile = new Array<number>(list.length).fill(0)
     if (uploadResetTimerRef.current) window.clearTimeout(uploadResetTimerRef.current)
+    uploadAbortRef.current?.abort()
+    const controller = new AbortController()
+    uploadAbortRef.current = controller
     setUploadingMedia(true)
     setUploadProgress(0)
-    setUploadPhase('uploading')
+    setUploadPhase('compressing')
+    setUploadDetail(undefined)
     setUploadError('')
     setUploadLabel(list.length === 1 ? list[0].name : `${list.length} media files`)
 
     try {
       const uploaded = await Promise.all(list.map((file, index) => uploadSocialMedia(file, (update) => {
+        if (update.phase === 'compressing') {
+          setUploadPhase('compressing')
+          setUploadDetail(update.detail)
+          setUploadProgress(update.percent)
+          return
+        }
+        setUploadDetail(undefined)
         loadedByFile[index] = update.loaded
         const loadedBytes = loadedByFile.reduce((sum, value) => sum + value, 0)
         const percent = totalBytes > 0 ? Math.round((loadedBytes / totalBytes) * 100) : update.percent
         setUploadProgress(percent)
-        if (percent >= 100) setUploadPhase('processing')
-      })))
+        setUploadPhase(percent >= 100 ? 'processing' : 'uploading')
+      }, controller.signal)))
 
       setMediaUrl(uploaded[0].url)
       setMediaName(uploaded[0].name)
@@ -108,17 +131,21 @@ export function SocialComposer({
       }
       setUploadProgress(100)
       setUploadPhase('complete')
+      setUploadDetail(undefined)
       uploadResetTimerRef.current = window.setTimeout(() => {
         setUploadPhase(null)
         clearUploadPreview()
         pendingMediaFilesRef.current = []
       }, 1400)
     } catch (error) {
+      if (controller.signal.aborted) return
       const message = error instanceof Error ? error.message : 'Media upload failed.'
       setUploadPhase('error')
+      setUploadDetail(undefined)
       setUploadError(message)
       onNotify?.(message)
     } finally {
+      if (uploadAbortRef.current === controller) uploadAbortRef.current = null
       setUploadingMedia(false)
       if (fileInputRef.current) fileInputRef.current.value = ''
     }
@@ -235,10 +262,12 @@ export function SocialComposer({
             label={uploadLabel}
             progress={uploadProgress}
             phase={uploadPhase}
+            statusDetail={uploadDetail}
             error={uploadError}
             previewUrl={uploadPreviewUrl}
             mediaType={mediaType}
             onRetry={retryUpload}
+            onCancel={cancelUpload}
           />
         )}
 

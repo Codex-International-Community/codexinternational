@@ -56,3 +56,4 @@ Thumbs.db
 
 # BUSINESS / INTERNAL PRICING
 BUSINESS.md
+__pycache__/

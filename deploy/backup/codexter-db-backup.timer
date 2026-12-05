@@ -1,8 +1,8 @@
 [Unit]
-Description=Run CodexInternational PostgreSQL Backup every 6 hours
+Description=Run CodexInternational PostgreSQL Backup every 1 hour
 
 [Timer]
-OnCalendar=00/6:00:00
+OnCalendar=hourly
 RandomizedDelaySec=120
 Persistent=true
 

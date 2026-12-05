@@ -7902,59 +7902,45 @@ button.text-tag:hover {
   isolation: isolate;
   border-radius: 18px;
   background: var(--surface, #171717);
-  box-shadow:
-    0 0 0 1px rgba(255, 255, 255, .09),
-    0 18px 48px rgba(0, 0, 0, .32);
+  box-shadow: 0 0 0 1px rgba(255,255,255,.09), 0 18px 48px rgba(0,0,0,.32);
   transform: scale(1.012);
   transform-origin: center center;
-  transition:
-    transform 220ms cubic-bezier(.2, .8, .2, 1),
-    box-shadow 220ms ease,
-    background-color 220ms ease;
+  transition: transform 220ms cubic-bezier(.2,.8,.2,1), box-shadow 220ms ease, background-color 220ms ease;
 }
-
 .social-context-backdrop {
   position: fixed;
   inset: 0;
   z-index: 160;
-  background: rgba(7, 9, 14, .38);
+  background: rgba(7,9,14,.38);
   -webkit-backdrop-filter: blur(9px) saturate(.78);
   backdrop-filter: blur(9px) saturate(.78);
   animation: social-context-dim-in 190ms ease both;
 }
-
 .social-context-menu {
   z-index: 162;
-  border-color: rgba(255, 255, 255, .12);
+  border-color: rgba(255,255,255,.12);
   border-radius: 16px;
   padding: 7px;
   background: color-mix(in srgb, var(--surface, #171717) 90%, transparent);
   -webkit-backdrop-filter: blur(22px) saturate(1.2);
   backdrop-filter: blur(22px) saturate(1.2);
-  box-shadow: 0 16px 46px rgba(0, 0, 0, .42);
-  animation: social-context-spotlight-in 220ms cubic-bezier(.2, .85, .25, 1) both;
+  box-shadow: 0 16px 46px rgba(0,0,0,.42);
+  animation: social-context-spotlight-in 220ms cubic-bezier(.2,.85,.25,1) both;
 }
-
 .social-context-menu button {
   min-height: 44px;
   border-radius: 10px;
   transition: background-color 140ms ease, transform 140ms ease;
 }
-
-.social-context-menu button:active {
-  transform: scale(.985);
-}
-
+.social-context-menu button:active { transform: scale(.985); }
 @keyframes social-context-dim-in {
   from { opacity: 0; }
   to { opacity: 1; }
 }
-
 @keyframes social-context-spotlight-in {
   from { opacity: 0; transform: translateY(7px) scale(.965); }
   to { opacity: 1; transform: translateY(0) scale(1); }
 }
-
 @media (prefers-reduced-motion: reduce) {
   .app-shell.view-social .social-post--context-active,
   .social-context-backdrop,
@@ -8296,48 +8282,23 @@ button.text-tag:hover {
 
 /* Mobile Settings: WhatsApp-style entry point and clean navigation. */
 @media (max-width: 767px) {
-  .topbar-settings-button {
-    display: inline-flex !important; align-items: center; justify-content: center;
-    width: 40px; height: 40px; margin-left: 6px; border: 0; border-radius: 50%;
-    background: transparent; color: var(--text); -webkit-tap-highlight-color: transparent;
-  }
-  .topbar-settings-button:active { background: var(--surface2); }
-  .settings-modal-backdrop { display: block !important; padding: 0 !important; overflow: hidden !important; background: rgba(0,0,0,.38) !important; }
-  .settings-modal {
-    inset: 0 0 0 auto !important; width: 100% !important; max-width: 100vw !important;
-    height: 100dvh !important; max-height: 100dvh !important; border-radius: 0 !important;
-    -webkit-animation: settings-drawer-enter 300ms cubic-bezier(.2,.75,.25,1) both;
-    animation: settings-drawer-enter 300ms cubic-bezier(.2,.75,.25,1) both;
-  }
-  .settings-nav, .settings-pane {
-    transition: transform 300ms cubic-bezier(.2,.75,.25,1), opacity 240ms ease !important;
-    -webkit-transition: -webkit-transform 300ms cubic-bezier(.2,.75,.25,1), opacity 240ms ease !important;
-  }
-  .settings-nav-mobile-header { justify-content: flex-start !important; gap: 14px !important; }
-  .settings-main-back {
-    display: inline-flex; align-items: center; gap: 7px; min-height: 40px; padding: 0 8px;
-    border: 0; border-radius: 10px; background: transparent; color: var(--accent);
-    font-size: 14px; font-weight: 600;
-  }
-  .settings-profile-hero {
-    flex-basis: 204px !important; min-height: 204px !important; margin: 0 16px 18px !important;
-    border-radius: 0 0 18px 18px !important; background: var(--surface2) !important;
-  }
-  .settings-profile-hero .avatar { width: 88px !important; height: 88px !important; }
-  .settings-nav-groups { padding: 0 16px 18px !important; gap: 18px !important; }
-  .settings-nav-group {
-    overflow: hidden; border: 1px solid var(--line); border-radius: 14px;
-    background: var(--surface); gap: 0 !important;
-  }
-  .settings-nav-heading { display: block; padding: 12px 14px 7px !important; }
-  .settings-nav-item {
-    min-height: 54px !important; padding: 0 14px !important; border: 0 !important;
-    border-radius: 0 !important; background: transparent !important;
-  }
-  .settings-nav-item + .settings-nav-item { border-top: 1px solid var(--line) !important; }
-  .settings-nav-item.active { color: var(--accent) !important; background: var(--accent-bg) !important; }
-  .settings-pane-header { justify-content: flex-start !important; gap: 12px !important; }
-  .settings-mobile-back { gap: 6px !important; min-width: 66px; justify-content: flex-start !important; }
+  .topbar-settings-button { display:inline-flex !important; align-items:center; justify-content:center; width:40px; height:40px; margin-left:6px; border:0; border-radius:50%; background:transparent; color:var(--text); -webkit-tap-highlight-color:transparent; }
+  .topbar-settings-button:active { background:var(--surface2); }
+  .settings-modal-backdrop { display:block !important; padding:0 !important; overflow:hidden !important; background:rgba(0,0,0,.38) !important; }
+  .settings-modal { inset:0 0 0 auto !important; width:100% !important; max-width:100vw !important; height:100dvh !important; max-height:100dvh !important; border-radius:0 !important; -webkit-animation:settings-drawer-enter 300ms cubic-bezier(.2,.75,.25,1) both; animation:settings-drawer-enter 300ms cubic-bezier(.2,.75,.25,1) both; }
+  .settings-nav,.settings-pane { transition:transform 300ms cubic-bezier(.2,.75,.25,1),opacity 240ms ease !important; -webkit-transition:-webkit-transform 300ms cubic-bezier(.2,.75,.25,1),opacity 240ms ease !important; }
+  .settings-nav-mobile-header { justify-content:flex-start !important; gap:14px !important; }
+  .settings-main-back { display:inline-flex; align-items:center; gap:7px; min-height:40px; padding:0 8px; border:0; border-radius:10px; background:transparent; color:var(--accent); font-size:14px; font-weight:600; }
+  .settings-profile-hero { flex-basis:204px !important; min-height:204px !important; margin:0 16px 18px !important; border-radius:0 0 18px 18px !important; background:var(--surface2) !important; }
+  .settings-profile-hero .avatar { width:88px !important; height:88px !important; }
+  .settings-nav-groups { padding:0 16px 18px !important; gap:18px !important; }
+  .settings-nav-group { overflow:hidden; border:1px solid var(--line); border-radius:14px; background:var(--surface); gap:0 !important; }
+  .settings-nav-heading { display:block; padding:12px 14px 7px !important; }
+  .settings-nav-item { min-height:54px !important; padding:0 14px !important; border:0 !important; border-radius:0 !important; background:transparent !important; }
+  .settings-nav-item + .settings-nav-item { border-top:1px solid var(--line) !important; }
+  .settings-nav-item.active { color:var(--accent) !important; background:var(--accent-bg) !important; }
+  .settings-pane-header { justify-content:flex-start !important; gap:12px !important; }
+  .settings-mobile-back { gap:6px !important; min-width:66px; justify-content:flex-start !important; }
 }
 
 
@@ -8418,423 +8379,4 @@ button.text-tag:hover {
 @keyframes settings-drawer-enter {
   from { transform: translate3d(100%,0,0); opacity: .92; }
   to { transform: translate3d(0,0,0); opacity: 1; }
-}
-
-
-/* Mobile Settings: keep the profile/settings surface attached to the screen edge. */
-@media (max-width: 767px) {
-  .settings-modal-backdrop {
-    inset: 0 !important;
-    padding: 0 !important;
-    overflow: hidden !important;
-  }
-  .settings-modal {
-    position: fixed !important;
-    inset: 0 0 0 auto !important;
-    width: 100vw !important;
-    max-width: 100vw !important;
-    height: 100dvh !important;
-    max-height: 100dvh !important;
-    margin: 0 !important;
-    box-sizing: border-box !important;
-    border-radius: 0 !important;
-    overflow: hidden !important;
-    transform: translate3d(0,0,0);
-    -webkit-animation: settings-drawer-enter 320ms cubic-bezier(.2,.75,.25,1) both !important;
-    animation: settings-drawer-enter 320ms cubic-bezier(.2,.75,.25,1) both !important;
-  }
-  .settings-modal .settings-nav,
-  .settings-modal .settings-pane {
-    inset: 0 !important;
-    width: 100% !important;
-    max-width: 100% !important;
-    box-sizing: border-box !important;
-  }
-  .settings-profile-hero {
-    margin-left: 14px !important;
-    margin-right: 14px !important;
-    max-width: calc(100% - 28px) !important;
-    box-sizing: border-box !important;
-  }
-}
-
-
-/* Mobile profile banner: full-bleed to device edges, with soft lower corners. */
-@media (max-width: 767px) {
-  .settings-modal .settings-profile-hero {
-    width: 100% !important;
-    max-width: 100% !important;
-    margin: 0 0 16px !important;
-    box-sizing: border-box !important;
-    border-left: 0 !important;
-    border-right: 0 !important;
-    border-radius: 0 0 24px 24px !important;
-    overflow: hidden !important;
-  }
-}
-
-
-/* Desktop presence selector: open the status choices beside the profile card. */
-@media (min-width: 768px) {
-  .profile-popover-status-wrap { position: relative; overflow: visible; }
-  .profile-status-submenu {
-    position: absolute;
-    top: 0;
-    left: calc(100% + 10px);
-    z-index: 240;
-    width: 224px;
-    margin: 0;
-    padding: 7px;
-    border: 1px solid var(--line);
-    border-radius: 13px;
-    background: var(--surface);
-    box-shadow: 0 16px 42px rgba(0, 0, 0, .32);
-  }
-  .profile-status-submenu button {
-    min-height: 42px;
-    padding: 7px 9px;
-    border-radius: 9px;
-    text-align: left;
-  }
-}
-
-/* Keep the presence marker circular in compact desktop friend rows. */
-.avatar > .status {
-  width: 10px !important;
-  min-width: 10px !important;
-  height: 10px !important;
-  aspect-ratio: 1 / 1;
-  box-sizing: border-box;
-  border-radius: 50% !important;
-}
-
-/* Desktop settings need an explicit close control in the pane header. */
-.settings-desktop-close {
-  display: inline-flex;
-  flex: 0 0 auto;
-  align-items: center;
-  justify-content: center;
-  width: 36px;
-  height: 36px;
-  border: 1px solid var(--line);
-  border-radius: 50%;
-  background: var(--surface2);
-  color: var(--muted);
-  cursor: pointer;
-  transition: background .16s ease, color .16s ease, border-color .16s ease;
-}
-.settings-desktop-close:hover {
-  border-color: var(--accent-border);
-  background: var(--accent-bg);
-  color: var(--text);
-}
-
-/* Mobile activity bubble follows the floating composer and stays behind it. */
-.social-mobile-activity { display: none; }
-
-@media (max-width: 767px) {
-  .settings-desktop-close { display: none !important; }
-
-  .social-mobile-activity {
-    display: block;
-    position: fixed;
-    right: 14px;
-    bottom: calc(var(--mobile-tabs-dock-height, 62px) + 76px);
-    z-index: 41;
-    pointer-events: none;
-  }
-  .social-mobile-activity[data-mobile-nav-hidden="true"] { bottom: 76px; }
-  .social-mobile-activity-toggle {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 8px;
-    min-height: 36px;
-    padding: 0 13px;
-    border: 1px solid var(--line);
-    border-radius: 999px;
-    background: var(--surface);
-    color: var(--text);
-    box-shadow: 0 6px 20px rgba(0, 0, 0, .2);
-    font-size: .76rem;
-    font-weight: 700;
-    pointer-events: auto;
-    -webkit-tap-highlight-color: transparent;
-  }
-  .social-mobile-activity-dot {
-    width: 7px;
-    height: 7px;
-    flex: 0 0 7px;
-    border-radius: 50%;
-    background: var(--accent);
-  }
-  .social-mobile-activity-count {
-    display: grid;
-    place-items: center;
-    min-width: 18px;
-    height: 18px;
-    padding: 0 4px;
-    border-radius: 999px;
-    background: var(--accent-bg);
-    color: var(--accent);
-    font-size: .68rem;
-    font-variant-numeric: tabular-nums;
-  }
-  .social-mobile-activity-panel {
-    position: absolute;
-    right: 0;
-    bottom: calc(100% + 8px);
-    z-index: 40;
-    width: min(360px, calc(100vw - 24px));
-    max-height: min(48dvh, 390px);
-    overflow: auto;
-    border: 1px solid var(--line);
-    border-radius: 16px;
-    background: var(--surface);
-    box-shadow: 0 14px 38px rgba(0, 0, 0, .3);
-    pointer-events: auto;
-  }
-  .social-mobile-activity-panel .social-right-panel {
-    display: flex !important;
-    max-height: min(48dvh, 390px);
-    padding: 13px;
-    overflow: auto;
-    border: 0;
-    background: transparent;
-  }
-  .social-mobile-activity-panel .social-aside-section {
-    padding: 0;
-    border: 0;
-  }
-  .social-mobile-activity-panel .social-aside-heading { margin-bottom: 10px; }
-}
-
-/* Activity media is shown as media, never as an opaque storage identifier. */
-.social-activity-media {
-  display: block;
-  width: min(100%, 220px);
-  max-height: 150px;
-  margin-top: 5px;
-  border: 1px solid var(--line);
-  border-radius: 9px;
-  background: var(--surface2);
-  object-fit: cover;
-}
-
-
-/* Desktop and mobile Threads context menus must not blur the selected post. */
-.social-context-backdrop {
-  background: rgba(7, 9, 14, .14) !important;
-  -webkit-backdrop-filter: none !important;
-  backdrop-filter: none !important;
-}
-.social-post--context-active {
-  filter: none !important;
-  -webkit-filter: none !important;
-}
-
-
-/* Desktop Threads context menu: keep the selected post text crisp and readable. */
-@media (min-width: 768px) {
-  body .social-context-backdrop {
-    background: rgba(7, 9, 14, .12) !important;
-    -webkit-backdrop-filter: none !important;
-    backdrop-filter: none !important;
-  }
-
-  body .social-post--context-active {
-    filter: none !important;
-    -webkit-filter: none !important;
-    transform: none !important;
-    text-shadow: none !important;
-  }
-}
-
-
-/* Profile presence selector: float beside the account card instead of expanding
-   inside it, so it stays above the active view and never pushes menu items. */
-.profile-popover-status-wrap {
-  position: relative;
-  z-index: 320;
-}
-
-.profile-popover-status-wrap:has(.profile-status-submenu) {
-  z-index: 321;
-}
-
-.profile-status-submenu {
-  position: absolute;
-  top: 0;
-  left: calc(100% + 12px);
-  z-index: 322;
-  width: 224px;
-  max-width: min(224px, calc(100vw - 32px));
-  box-sizing: border-box;
-  margin: 0;
-  padding: 6px;
-  gap: 3px;
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  background: var(--surface);
-  box-shadow: 0 16px 42px rgba(0, 0, 0, .48);
-}
-
-.profile-status-submenu button {
-  display: flex;
-  align-items: center;
-  width: 100%;
-  min-height: 42px;
-  padding: 7px 9px;
-  border: 0;
-  border-radius: 8px;
-  background: transparent;
-  color: var(--text);
-  text-align: left;
-}
-
-.profile-status-submenu button:hover,
-.profile-status-submenu button.active {
-  background: var(--surface2);
-}
-
-.profile-popover,
-.rail-profile-popover {
-  overflow: visible !important;
-}
-
-@media (max-width: 767px) {
-  .profile-status-submenu {
-    left: calc(100% + 8px);
-    width: min(210px, calc(100vw - 104px));
-  }
-}
-
-
-/* Desktop Threads: keep the center feed tabs as the sole timeline navigation.
-   A duplicated tablist in the right activity rail should not be shown. */
-@media (min-width: 768px) {
-  .app-shell.view-social .social-right-panel .social-feed-tabs,
-  .app-shell.view-social .social-right-panel [role="tablist"] {
-    display: none !important;
-  }
-}
-
-/* Presence menu is rendered in the document layer so workspace stacking contexts
-   cannot cover it. Its coordinates are anchored to the Online/Idle trigger. */
-.profile-status-submenu--portal {
-  position: fixed !important;
-  z-index: 2147483000 !important;
-  width: 224px;
-  max-width: calc(100vw - 24px);
-  box-sizing: border-box;
-  margin: 0 !important;
-  padding: 7px !important;
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-  border: 1px solid var(--line);
-  border-radius: 13px;
-  background: var(--surface);
-  box-shadow: 0 18px 48px rgba(0, 0, 0, .42);
-}
-
-.profile-status-submenu--portal button {
-  display: flex;
-  align-items: center;
-  width: 100%;
-  min-height: 42px;
-  padding: 7px 9px;
-  border: 0;
-  border-radius: 9px;
-  background: transparent;
-  color: var(--text);
-  text-align: left;
-}
-
-.profile-status-submenu--portal button:hover,
-.profile-status-submenu--portal button.active {
-  background: var(--surface2);
-}
-
-
-/* Refined floating presence picker: compact heading, clear active state and
-   consistent option alignment without changing the profile card layout. */
-.profile-status-submenu--portal {
-  width: 236px !important;
-  padding: 8px !important;
-  gap: 4px !important;
-  border: 1px solid var(--line-strong, var(--line)) !important;
-  border-radius: 15px !important;
-  background: var(--surface) !important;
-  box-shadow: 0 20px 54px rgba(0, 0, 0, .38), 0 3px 10px rgba(0, 0, 0, .12) !important;
-  animation: profile-status-pop .16s cubic-bezier(.2, .8, .2, 1) both;
-}
-
-.profile-status-menu-heading {
-  padding: 5px 9px 8px;
-  color: var(--muted);
-  font-size: 10px;
-  font-weight: 800;
-  letter-spacing: .12em;
-}
-
-.profile-status-submenu--portal button {
-  min-height: 46px !important;
-  gap: 10px;
-  padding: 8px 10px !important;
-  border: 1px solid transparent !important;
-  border-radius: 10px !important;
-  transition: background .14s ease, border-color .14s ease, transform .14s ease;
-}
-
-.profile-status-submenu--portal button:hover {
-  background: var(--surface2) !important;
-  transform: translateX(2px);
-}
-
-.profile-status-submenu--portal button.active {
-  border-color: var(--accent-border, var(--line)) !important;
-  background: var(--accent-bg) !important;
-  color: var(--text) !important;
-}
-
-.profile-status-submenu--portal .profile-status-copy {
-  gap: 2px;
-}
-
-.profile-status-submenu--portal .profile-status-copy strong {
-  font-size: 12.5px;
-  line-height: 1.25;
-}
-
-.profile-status-submenu--portal .profile-status-copy small {
-  font-size: 10.5px;
-  line-height: 1.3;
-}
-
-.profile-status-submenu--portal .profile-status-dot {
-  width: 9px;
-  height: 9px;
-  flex: 0 0 9px;
-  border-radius: 50%;
-  box-shadow: 0 0 0 3px var(--surface2);
-}
-
-@keyframes profile-status-pop {
-  from { opacity: 0; transform: translateY(4px) scale(.985); }
-  to { opacity: 1; transform: translateY(0) scale(1); }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .profile-status-submenu--portal { animation: none; }
-  .profile-status-submenu--portal button { transition: none; }
-}
-
-
-/* Threads timeline filters belong to the mobile layout only.
-   Desktop keeps the left sidebar navigation as its single navigation entry. */
-@media (min-width: 768px) {
-  .app-shell.view-social .social-feed-column > .social-feed-tabs {
-    display: none !important;
-  }
 }

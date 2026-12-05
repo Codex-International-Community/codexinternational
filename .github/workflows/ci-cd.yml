@@ -217,11 +217,25 @@ jobs:
             docker compose up -d --build
 
             cd "$APP_DIR/backend"
+            if [ -f target/release/backend ]; then
+              cp target/release/backend target/release/backend.prev
+            fi
             cargo build --release -j 1
             sudo systemctl restart codexter-backend
 
+            if ! curl -fsS --retry 10 --retry-delay 1 --retry-connrefused http://127.0.0.1:8081/health/live > /dev/null; then
+              echo "Health check failed; rolling back backend binary..." >&2
+              if [ -f target/release/backend.prev ]; then
+                cp target/release/backend.prev target/release/backend
+                sudo systemctl restart codexter-backend
+              fi
+              exit 1
+            fi
+
             cd "$APP_DIR/frontend"
             npm ci --include=dev
-            npm run build
-
-            curl -fsS http://127.0.0.1:8081/health/live > /dev/null
+            npx vite build --outDir dist_next
+            rm -rf dist_old
+            [ -d dist ] && mv dist dist_old
+            mv dist_next dist
+            rm -rf dist_old

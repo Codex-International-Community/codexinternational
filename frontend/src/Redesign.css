@@ -3975,7 +3975,6 @@ dialog.modal {
   }
 }
 
-
 /* Threads context menu: keep the selected post and action surface crisp while
    the rest of the desktop workspace receives the backdrop blur. */
 .social-context-backdrop {
@@ -4135,6 +4134,27 @@ dialog.modal {
 .upload-progress--error .upload-progress-fill { background:var(--danger); box-shadow:none; }
 @keyframes upload-progress-enter { from {opacity:0;transform:translateY(5px)} to {opacity:1;transform:translateY(0)} }
 @keyframes upload-progress-spin { to {transform:rotate(360deg)} }
+.upload-progress-cancel {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--muted, #a8a8b2);
+  cursor: pointer;
+  flex-shrink: 0;
+}
+.upload-progress-cancel:hover {
+  background: var(--hover, #222226);
+  color: var(--text, #f4f4f6);
+}
+.upload-progress-cancel:focus-visible {
+  outline: 2px solid var(--accent, #1458ad);
+  outline-offset: 2px;
+}
 @keyframes upload-progress-shimmer { from {transform:translateX(-130%)} to {transform:translateX(160%)} }
 @media (prefers-reduced-motion: reduce) {
   .upload-progress,.upload-progress-indicator,.upload-progress-fill::after { animation:none !important; }

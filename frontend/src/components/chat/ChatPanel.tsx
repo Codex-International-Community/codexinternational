@@ -1,6 +1,7 @@
 import { useState, type FormEvent, type RefObject } from 'react'
 import { runAiSlashCommand, type AiSlashCommandResponse } from '../../api/ai'
 import { CodeSnippetWorkbench } from './CodeSnippetWorkbench'
+import { renderMarkdownWithHighlight } from '../../utils/moatHelpers'
 import type { ChannelResolution } from '../../api/moat'
 import { saveSticker, type StickerItem } from '../../api/stickers'
 import { Icon } from '../common/Icon'
@@ -28,7 +29,9 @@ interface ChatPanelProps {
   attachment: Attachment | null
   attachmentUploadProgress?: number | null
   attachmentUploadPhase?: UploadProgressStatus | null
+  attachmentUploadDetail?: string
   attachmentUploadError?: string
+  onCancelAttachmentUpload?: () => void
   onComposerTextChange: (value: string) => void
   typingText?: string
   onSendMessage: (e?: FormEvent) => void
@@ -103,7 +106,9 @@ export function ChatPanel({
   attachment,
   attachmentUploadProgress = null,
   attachmentUploadPhase = null,
+  attachmentUploadDetail,
   attachmentUploadError = '',
+  onCancelAttachmentUpload,
   onComposerTextChange,
   typingText = '',
   onSendMessage,
@@ -352,7 +357,7 @@ export function ChatPanel({
       {aiResponse && (
         <section className="chat-ai-ephemeral">
           <div className="chat-ai-ephemeral-head"><strong>{aiResponse.command} · {aiResponse.model}</strong><button type="button" onClick={() => setAiResponse(null)} aria-label="Close AI response">×</button></div>
-          <pre>{aiResponse.answer}</pre>
+          <div className="chat-ai-ephemeral-body">{renderMarkdownWithHighlight(aiResponse.answer)}</div>
           <small>{aiResponse.input_tokens.toLocaleString()} input · {aiResponse.output_tokens.toLocaleString()} output tokens · Ephemeral</small>
         </section>
       )}
@@ -369,8 +374,10 @@ export function ChatPanel({
         attachment={attachment}
         uploadProgress={attachmentUploadProgress}
         uploadPhase={attachmentUploadPhase}
+        uploadDetail={attachmentUploadDetail}
         uploadError={attachmentUploadError}
         onRetryUpload={() => onSendMessage()}
+        onCancelUpload={onCancelAttachmentUpload}
         onChange={onComposerTextChange}
         onSubmit={handleComposerSubmit}
         onCancelReply={onCancelReply}

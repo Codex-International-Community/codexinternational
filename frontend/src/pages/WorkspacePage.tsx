@@ -8,7 +8,7 @@ import { promoteChannelToWiki, promotePostToWiki, type ChannelResolution, clearC
 import type { AuthSession } from '../api/client'
 import { ApiError } from '../api/client'
 import { deleteMessage as deleteChatMessage, editMessage as editChatMessage, listMessages, listPinnedMessages, mapChatMessage, pinMessage, postMessage, toggleMessageReaction, unpinMessage, uploadChatMedia, type ChatMessageWire } from '../api/chat'
-import { createSocialPost, createSocialReply, deleteSocialPost, deleteSocialReply, listSocialActivity, listSocialPosts, toggleSocialAction, type SocialActivityItem } from '../api/social'
+import { createSocialPost, createSocialReply, deleteSocialPost, deleteSocialReply, listSocialActivity, listSocialPosts, toggleSocialAction, updateSocialPost, type SocialActivityItem } from '../api/social'
 import { saveSticker } from '../api/stickers'
 import { inspectZipFile } from '../utils/zipGuard'
 import { createChannel as createChannelApi, createCommunity, createCommunityCategory, createCommunityEvent, createOrGetDm, deleteCommunity, getCommunityInvite, getCommunityMemberSettings, joinCommunity, leaveCommunity, listChannels, listCommunities, listCommunityCategories, listCommunityMembers, updateCommunity, updateCommunityMemberSettings, updateCommunityNickname, type CommunityCategory, type CommunityMemberSettings } from '../api/communities'
@@ -288,8 +288,10 @@ export function WorkspacePage({
   const [attachment, setAttachment] = useState<Attachment | null>(null)
   const [attachmentFile, setAttachmentFile] = useState<File | null>(null)
   const [attachmentUploadProgress, setAttachmentUploadProgress] = useState<number | null>(null)
-  const [attachmentUploadPhase, setAttachmentUploadPhase] = useState<'uploading' | 'processing' | 'complete' | 'error' | null>(null)
+  const [attachmentUploadPhase, setAttachmentUploadPhase] = useState<'compressing' | 'uploading' | 'processing' | 'complete' | 'error' | null>(null)
+  const [attachmentUploadDetail, setAttachmentUploadDetail] = useState<string | undefined>(undefined)
   const [attachmentUploadError, setAttachmentUploadError] = useState('')
+  const attachmentUploadAbortRef = useRef<AbortController | null>(null)
   const [muted, setMuted] = useState(false)
   const [cameraOn, setCameraOn] = useState(false)
   const [screenSharing, setScreenSharing] = useState(false)
@@ -1537,21 +1539,35 @@ export function WorkspacePage({
             })
           : undefined
         attachmentUploadAttempted = true
+        attachmentUploadAbortRef.current?.abort()
+        const uploadController = new AbortController()
+        attachmentUploadAbortRef.current = uploadController
         setAttachmentUploadProgress(0)
-        setAttachmentUploadPhase('uploading')
+        setAttachmentUploadPhase('compressing')
+        setAttachmentUploadDetail(undefined)
         setAttachmentUploadError('')
         const uploaded = await uploadChatMedia(
           attachmentFile,
           activeChatChannelId,
           durationSecs,
           (progress) => {
+            if (progress.phase === 'compressing') {
+              setAttachmentUploadPhase('compressing')
+              setAttachmentUploadDetail(progress.detail)
+              setAttachmentUploadProgress(progress.percent)
+              return
+            }
+            setAttachmentUploadDetail(undefined)
             setAttachmentUploadProgress(progress.percent)
             setAttachmentUploadPhase(progress.percent >= 100 ? 'processing' : 'uploading')
           },
+          uploadController.signal,
         )
+        attachmentUploadAbortRef.current = null
         attachmentUploadComplete = true
         setAttachmentUploadProgress(100)
         setAttachmentUploadPhase('complete')
+        setAttachmentUploadDetail(undefined)
         mediaId = uploaded.attachment.id
         setAttachment((previous) => {
           if (!previous) return previous
@@ -2027,6 +2043,16 @@ export function WorkspacePage({
                       notify(error instanceof Error ? error.message : 'Failed to delete post.')
                     })
                 }}
+                onEditPost={async (postId, content) => {
+                  try {
+                    const updated = await updateSocialPost(postId, content, session.user.username)
+                    setSocialPosts((prev) => prev.map((p) => (p.id === postId ? updated : p)))
+                    notify('Threads berhasil diperbarui.')
+                  } catch (error: unknown) {
+                    notify(error instanceof Error ? error.message : 'Failed to update post.')
+                    throw error
+                  }
+                }}
                 onDeleteReply={(postId, replyId) => {
                   void deleteSocialReply(replyId)
                     .then(() => {
@@ -2187,7 +2213,16 @@ export function WorkspacePage({
                 attachment={attachment}
                 attachmentUploadProgress={attachmentUploadProgress}
                 attachmentUploadPhase={attachmentUploadPhase}
+                attachmentUploadDetail={attachmentUploadDetail}
                 attachmentUploadError={attachmentUploadError}
+                onCancelAttachmentUpload={() => {
+                  attachmentUploadAbortRef.current?.abort()
+                  attachmentUploadAbortRef.current = null
+                  setAttachmentUploadProgress(null)
+                  setAttachmentUploadPhase(null)
+                  setAttachmentUploadDetail(undefined)
+                  setAttachmentUploadError('')
+                }}
                 onComposerTextChange={(value) => {
                   setComposer(value)
                   if (value.trim() && chatSocketRef.current?.readyState === WebSocket.OPEN && chatSocketReadyRef.current && activeChatChannelId) {

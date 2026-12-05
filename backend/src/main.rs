@@ -62,12 +62,15 @@ async fn main() {
     }
 
     let (shutdown_tx, shutdown_rx) = watch::channel(false);
-    tokio::spawn(run_message_flusher(state.clone()));
+    let msg_handle = tokio::spawn(run_message_flusher(state.clone(), shutdown_rx.clone()));
     let counter_handle = tokio::spawn(run_counter_flusher(state.clone(), shutdown_rx.clone()));
     if state.config.worker_roles.cleaner {
-        tokio::spawn(run_archive_and_media_cleaner(state.clone(), shutdown_rx));
+        tokio::spawn(run_archive_and_media_cleaner(
+            state.clone(),
+            shutdown_rx.clone(),
+        ));
     }
-    tokio::spawn(run_social_flusher(state.clone()));
+    let social_handle = tokio::spawn(run_social_flusher(state.clone(), shutdown_rx));
     start_pubsub_dispatcher(state.clone());
 
     let listener = match TcpListener::bind(&bind_addr).await {
@@ -90,7 +93,10 @@ async fn main() {
     }
 
     let _ = shutdown_tx.send(true);
-    let _ = counter_handle.await;
+    let _ = tokio::time::timeout(std::time::Duration::from_secs(15), async {
+        let _ = tokio::join!(msg_handle, counter_handle, social_handle);
+    })
+    .await;
 }
 
 /// Resolves on Ctrl+C (and SIGTERM on Unix) for clean server shutdown.
