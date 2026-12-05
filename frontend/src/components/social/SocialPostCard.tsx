@@ -1,4 +1,4 @@
-import { useId, useRef, useState, type FormEvent, type TouchEvent, type MouseEvent } from 'react'
+import { useEffect, useId, useRef, useState, type FormEvent, type TouchEvent, type MouseEvent } from 'react'
 import { createPortal } from 'react-dom'
 import { uploadSocialMedia } from '../../api/social'
 import type { StickerItem } from '../../api/stickers'
@@ -89,6 +89,10 @@ export function SocialPostCard({
   const replyFileRef = useRef<HTMLInputElement>(null)
   const [replyMediaUrl, setReplyMediaUrl] = useState<string | undefined>()
   const [replyMediaName, setReplyMediaName] = useState<string | undefined>()
+  const [replyMediaType, setReplyMediaType] = useState<string | undefined>()
+  const [replyPreviewUrl, setReplyPreviewUrl] = useState<string | undefined>()
+  const replyPreviewUrlRef = useRef<string | undefined>()
+  const pendingReplyFileRef = useRef<File | null>(null)
   const [replySticker, setReplySticker] = useState<StickerItem | undefined>()
   const [replyPickerOpen, setReplyPickerOpen] = useState(false)
   const [uploadingReplyMedia, setUploadingReplyMedia] = useState(false)
@@ -156,8 +160,13 @@ export function SocialPostCard({
     setContextMenu(null)
   }
 
-  const handleReplyFile = async (file?: File) => {
-    if (!file) return
+  const clearReplyPreview = () => {
+    if (replyPreviewUrlRef.current) URL.revokeObjectURL(replyPreviewUrlRef.current)
+    replyPreviewUrlRef.current = undefined
+    setReplyPreviewUrl(undefined)
+  }
+
+  const uploadReplyFile = async (file: File) => {
     if (replyUploadResetTimerRef.current) window.clearTimeout(replyUploadResetTimerRef.current)
     setUploadingReplyMedia(true)
     setReplyUploadProgress(0)
@@ -171,9 +180,14 @@ export function SocialPostCard({
       })
       setReplyMediaUrl(res.url)
       setReplyMediaName(res.name)
+      setReplyMediaType(file.type)
       setReplyUploadProgress(100)
       setReplyUploadPhase('complete')
-      replyUploadResetTimerRef.current = window.setTimeout(() => setReplyUploadPhase(null), 1400)
+      replyUploadResetTimerRef.current = window.setTimeout(() => {
+        setReplyUploadPhase(null)
+        clearReplyPreview()
+        pendingReplyFileRef.current = null
+      }, 1400)
     } catch (error) {
       const message = error instanceof Error ? error.message : 'Media upload failed.'
       setReplyUploadPhase('error')
@@ -185,12 +199,44 @@ export function SocialPostCard({
     }
   }
 
-  const resetReplyMedia = () => {
+  const handleReplyFile = (file?: File) => {
+    if (!file || uploadingReplyMedia) return
+    clearReplyPreview()
+    if (replyUploadResetTimerRef.current) window.clearTimeout(replyUploadResetTimerRef.current)
+    const previewUrl = URL.createObjectURL(file)
+    replyPreviewUrlRef.current = previewUrl
+    setReplyPreviewUrl(previewUrl)
+    pendingReplyFileRef.current = file
     setReplyMediaUrl(undefined)
     setReplyMediaName(undefined)
+    setReplyMediaType(undefined)
+    void uploadReplyFile(file)
+  }
+
+  const retryReplyUpload = () => {
+    if (!uploadingReplyMedia && pendingReplyFileRef.current) {
+      void uploadReplyFile(pendingReplyFileRef.current)
+    }
+  }
+
+  const resetReplyMedia = () => {
+    if (replyUploadResetTimerRef.current) window.clearTimeout(replyUploadResetTimerRef.current)
+    clearReplyPreview()
+    pendingReplyFileRef.current = null
+    setReplyUploadPhase(null)
+    setReplyUploadProgress(0)
+    setReplyUploadError('')
+    setReplyMediaUrl(undefined)
+    setReplyMediaName(undefined)
+    setReplyMediaType(undefined)
     setReplySticker(undefined)
     setReplyPickerOpen(false)
   }
+
+  useEffect(() => () => {
+    if (replyUploadResetTimerRef.current) window.clearTimeout(replyUploadResetTimerRef.current)
+    if (replyPreviewUrlRef.current) URL.revokeObjectURL(replyPreviewUrlRef.current)
+  }, [])
 
   const postAvatarUser: User =
     post.userId === currentUser.id || post.handle === currentUsername
@@ -691,12 +737,24 @@ export function SocialPostCard({
             </form>
 
             {replyUploadPhase && (
-              <UploadProgress label={replyUploadLabel} progress={replyUploadProgress} phase={replyUploadPhase} error={replyUploadError} />
+              <UploadProgress
+                label={replyUploadLabel}
+                progress={replyUploadProgress}
+                phase={replyUploadPhase}
+                error={replyUploadError}
+                previewUrl={replyPreviewUrl}
+                mediaType={pendingReplyFileRef.current?.type ?? replyMediaType}
+                onRetry={retryReplyUpload}
+              />
             )}
 
-            {replyMediaUrl && (
+            {replyMediaUrl && !replyUploadPhase && (
               <div className="social-compose-preview">
-                <img src={replyMediaUrl} alt={replyMediaName ?? 'Reply attachment'} />
+                {replyMediaType?.startsWith('video/') ? (
+                  <video src={replyMediaUrl} muted controls playsInline preload="metadata" />
+                ) : (
+                  <img src={replyMediaUrl} alt={replyMediaName ?? 'Reply attachment'} />
+                )}
                 <button
                   type="button"
                   className="social-preview-remove"

@@ -22,6 +22,7 @@ interface ComposerProps {
   uploadProgress?: number | null
   uploadPhase?: UploadProgressStatus | null
   uploadError?: string
+  onRetryUpload?: () => void
   onChange: (value: string) => void
   onSubmit: (e?: FormEvent) => void
   onCancelReply: () => void
@@ -43,6 +44,7 @@ export function Composer({
   uploadProgress = null,
   uploadPhase = null,
   uploadError = '',
+  onRetryUpload,
   onChange,
   onSubmit,
   onCancelReply,
@@ -172,6 +174,9 @@ export function Composer({
           progress={uploadProgress ?? 0}
           phase={uploadPhase}
           error={uploadError}
+          previewUrl={attachment?.url}
+          mediaType={attachment?.type}
+          onRetry={onRetryUpload}
         />
       )}
 

@@ -370,6 +370,7 @@ export function ChatPanel({
         uploadProgress={attachmentUploadProgress}
         uploadPhase={attachmentUploadPhase}
         uploadError={attachmentUploadError}
+        onRetryUpload={() => onSendMessage()}
         onChange={onComposerTextChange}
         onSubmit={handleComposerSubmit}
         onCancelReply={onCancelReply}

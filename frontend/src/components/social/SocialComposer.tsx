@@ -57,6 +57,10 @@ export function SocialComposer({
   const fileInputRef = useRef<HTMLInputElement>(null)
   const [mediaUrl, setMediaUrl] = useState<string | undefined>()
   const [mediaName, setMediaName] = useState<string | undefined>()
+  const [mediaType, setMediaType] = useState<string | undefined>()
+  const [uploadPreviewUrl, setUploadPreviewUrl] = useState<string | undefined>()
+  const uploadPreviewUrlRef = useRef<string | undefined>()
+  const pendingMediaFilesRef = useRef<File[]>([])
   const [uploadingMedia, setUploadingMedia] = useState(false)
   const [uploadProgress, setUploadProgress] = useState(0)
   const [uploadPhase, setUploadPhase] = useState<UploadProgressStatus | null>(null)
@@ -69,9 +73,15 @@ export function SocialComposer({
   const [pickerInitialTab, setPickerInitialTab] = useState<'sticker' | 'gif'>('sticker')
   const [cursorPos, setCursorPos] = useState<number | null>(null)
 
-  const handleFilesChange = async (files: FileList | null) => {
-    if (!files || files.length === 0) return
-    const list = Array.from(files)
+  const clearUploadPreview = () => {
+    const previewUrl = uploadPreviewUrlRef.current
+    if (previewUrl) URL.revokeObjectURL(previewUrl)
+    uploadPreviewUrlRef.current = undefined
+    setUploadPreviewUrl(undefined)
+  }
+
+  const uploadFiles = async (list: File[]) => {
+    if (list.length === 0) return
     const totalBytes = list.reduce((sum, file) => sum + file.size, 0)
     const loadedByFile = new Array<number>(list.length).fill(0)
     if (uploadResetTimerRef.current) window.clearTimeout(uploadResetTimerRef.current)
@@ -90,17 +100,19 @@ export function SocialComposer({
         if (percent >= 100) setUploadPhase('processing')
       })))
 
-      if (uploaded.length === 1) {
-        setMediaUrl(uploaded[0].url)
-        setMediaName(uploaded[0].name)
-      } else if (uploaded.length > 1) {
-        setMediaUrl(uploaded[0].url)
-        setMediaName(uploaded[0].name)
+      setMediaUrl(uploaded[0].url)
+      setMediaName(uploaded[0].name)
+      setMediaType(list[0].type)
+      if (uploaded.length > 1) {
         onNotify?.(`${uploaded.length} media uploaded. First media attached to this post.`)
       }
       setUploadProgress(100)
       setUploadPhase('complete')
-      uploadResetTimerRef.current = window.setTimeout(() => setUploadPhase(null), 1400)
+      uploadResetTimerRef.current = window.setTimeout(() => {
+        setUploadPhase(null)
+        clearUploadPreview()
+        pendingMediaFilesRef.current = []
+      }, 1400)
     } catch (error) {
       const message = error instanceof Error ? error.message : 'Media upload failed.'
       setUploadPhase('error')
@@ -112,10 +124,38 @@ export function SocialComposer({
     }
   }
 
-  const reset = () => {
-    onChange('')
+  const handleFilesChange = (files: FileList | null) => {
+    if (!files || files.length === 0 || uploadingMedia) return
+    const list = Array.from(files)
+    if (uploadResetTimerRef.current) window.clearTimeout(uploadResetTimerRef.current)
+    clearUploadPreview()
+    const previewUrl = URL.createObjectURL(list[0])
+    uploadPreviewUrlRef.current = previewUrl
+    setUploadPreviewUrl(previewUrl)
+    pendingMediaFilesRef.current = list
     setMediaUrl(undefined)
     setMediaName(undefined)
+    setMediaType(undefined)
+    void uploadFiles(list)
+  }
+
+  const retryUpload = () => {
+    if (!uploadingMedia && pendingMediaFilesRef.current.length > 0) {
+      void uploadFiles(pendingMediaFilesRef.current)
+    }
+  }
+
+  const reset = () => {
+    onChange('')
+    if (uploadResetTimerRef.current) window.clearTimeout(uploadResetTimerRef.current)
+    clearUploadPreview()
+    pendingMediaFilesRef.current = []
+    setUploadPhase(null)
+    setUploadProgress(0)
+    setUploadError('')
+    setMediaUrl(undefined)
+    setMediaName(undefined)
+    setMediaType(undefined)
     setSelectedSticker(undefined)
     setPickerOpen(false)
     setPickerMenuOpen(false)
@@ -127,6 +167,11 @@ export function SocialComposer({
   useEffect(() => {
     if (replyMode) inputRef.current?.focus()
   }, [replyMode?.postId, replyMode?.parentReplyId, inputRef])
+
+  useEffect(() => () => {
+    if (uploadResetTimerRef.current) window.clearTimeout(uploadResetTimerRef.current)
+    if (uploadPreviewUrlRef.current) URL.revokeObjectURL(uploadPreviewUrlRef.current)
+  }, [])
 
   return (
     <form
@@ -186,12 +231,24 @@ export function SocialComposer({
         />
 
         {uploadPhase && (
-          <UploadProgress label={uploadLabel} progress={uploadProgress} phase={uploadPhase} error={uploadError} />
+          <UploadProgress
+            label={uploadLabel}
+            progress={uploadProgress}
+            phase={uploadPhase}
+            error={uploadError}
+            previewUrl={uploadPreviewUrl}
+            mediaType={mediaType ?? pendingMediaFilesRef.current[0]?.type}
+            onRetry={retryUpload}
+          />
         )}
 
-        {mediaUrl && (
+        {mediaUrl && !uploadPhase && (
           <div className="social-compose-preview">
-            <img src={mediaUrl} alt={mediaName ?? 'Attachment preview'} />
+            {mediaType?.startsWith('video/') ? (
+              <video src={mediaUrl} muted controls playsInline preload="metadata" />
+            ) : (
+              <img src={mediaUrl} alt={mediaName ?? 'Attachment preview'} />
+            )}
             <button
               type="button"
               className="social-preview-remove"
