@@ -21,13 +21,22 @@ import {
   type DevUserSummary,
   type PlatformRole,
 } from '../../api/dev'
-import type { AuthUserProfile } from '../../api/client'
+import { getSession, type AuthUserProfile } from '../../api/client'
 import type { Server } from '../../types/chat'
 import type { IconName } from '../../types/common'
 import { Icon } from '../common/Icon'
+import { isTurnstileEnabled } from '../TurnstileWidget'
 import { DevReasonModal } from './DevReasonModal'
+import {
+  clearUploadTelemetry,
+  getUploadTelemetry,
+  probeClientCapabilities,
+  subscribeUploadTelemetry,
+  type ClientCapabilitiesSnapshot,
+  type UploadTelemetryEntry,
+} from '../../utils/devTelemetry'
 
-type DevTab = 'users' | 'reports' | 'on-duty' | 'logs' | 'root-key'
+type DevTab = 'users' | 'reports' | 'on-duty' | 'logs' | 'root-key' | 'runtime'
 
 interface DevGovernanceModalProps {
   open: boolean
@@ -52,6 +61,7 @@ const DEV_NAV_ITEMS: { id: DevTab; label: string; icon: IconName }[] = [
   { id: 'on-duty', label: 'On-Duty', icon: 'shield' },
   { id: 'logs', label: 'Audit Logs', icon: 'inbox' },
   { id: 'root-key', label: 'Root Key', icon: 'settings' },
+  { id: 'runtime', label: 'My Runtime', icon: 'compass' },
 ]
 
 export function DevGovernanceModal({
@@ -82,6 +92,12 @@ export function DevGovernanceModal({
   const [rootKeyWeight, setRootKeyWeight] = useState<number | null>(null)
   const [rootKeyBusy, setRootKeyBusy] = useState(false)
   const [rootKeyFeedback, setRootKeyFeedback] = useState('')
+  const [capabilities, setCapabilities] = useState<ClientCapabilitiesSnapshot | null>(null)
+  const [uploadTrace, setUploadTrace] = useState<UploadTelemetryEntry[]>(() => getUploadTelemetry())
+
+  const refreshCapabilities = useCallback(async () => {
+    setCapabilities(await probeClientCapabilities())
+  }, [])
 
   const baseWeight = getPlatformWeight(currentUser.platform_role, currentUser.platform_badge)
   const actorWeight = rootKeyWeight ?? baseWeight
@@ -131,7 +147,14 @@ export function DevGovernanceModal({
     else if (tab === 'reports') void loadReports(reportFilter)
     else if (tab === 'logs') void loadLogs()
     else if (tab === 'on-duty') void onRefreshOnDuty()
-  }, [open, tab, reportFilter, loadUsers, loadReports, loadLogs, onRefreshOnDuty])
+    else if (tab === 'runtime') void refreshCapabilities()
+  }, [open, tab, reportFilter, loadUsers, loadReports, loadLogs, onRefreshOnDuty, refreshCapabilities])
+
+  useEffect(() => {
+    if (!open || tab !== 'runtime') return
+    setUploadTrace(getUploadTelemetry())
+    return subscribeUploadTelemetry(() => setUploadTrace(getUploadTelemetry()))
+  }, [open, tab])
 
   useEffect(() => {
     if (!open) return
@@ -645,6 +668,79 @@ export function DevGovernanceModal({
                       </p>
                     )}
                   </form>
+                </div>
+              </div>
+            )}
+
+            {tab === 'runtime' && (
+              <div className="dev-section">
+                <div className="dev-card">
+                  <div className="dev-card-head">
+                    <h3>Session &amp; Abstractions (Khusus Akun Sendiri)</h3>
+                    <button type="button" className="dev-chip" onClick={() => void refreshCapabilities()}>
+                      Refresh Probe
+                    </button>
+                  </div>
+                  <div className="dev-runtime-grid">
+                    <div><strong>Account</strong><span>@{currentUser.username} ({currentUser.platform_role})</span></div>
+                    <div><strong>Quality Tier</strong><span>{currentUser.can_bypass_compress ? 'Pro / Bypass Compress' : 'Standard (1080p / 2.5Mbps)'}</span></div>
+                    <div><strong>Device ID</strong><span>{getSession()?.device_id ?? 'in-memory / cookie'}</span></div>
+                    <div><strong>API Origin</strong><span>{(import.meta.env.VITE_API_BASE as string | undefined) || window.location.origin} (same-origin / proxy)</span></div>
+                    <div><strong>Auth Transport</strong><span>In-memory Bearer + HttpOnly refresh cookie</span></div>
+                    <div><strong>Security Guards</strong><span>ZipGuard (fflate) · Turnstile: {isTurnstileEnabled ? 'ON' : 'OFF'}</span></div>
+                  </div>
+                </div>
+
+                <div className="dev-card">
+                  <h3>Hardware &amp; Browser Pipeline</h3>
+                  {capabilities ? (
+                    <div className="dev-runtime-grid">
+                      <div><strong>Secure Context</strong><span>{capabilities.secureContext ? 'Yes (HTTPS/localhost)' : 'No (WebCodecs disabled)'}</span></div>
+                      <div><strong>Web Worker</strong><span>{capabilities.webWorker ? 'Available' : 'Unavailable (fallback server)'}</span></div>
+                      <div><strong>Image Codec</strong><span>{capabilities.webpEncode ? 'OffscreenCanvas -> WebP' : capabilities.offscreenCanvas ? 'OffscreenCanvas -> JPEG fallback' : 'Server Lambda'}</span></div>
+                      <div><strong>Video WebCodecs</strong><span>{capabilities.webCodecs ? (capabilities.h264HardwareEncode ? 'H.264 prefer-hardware (GPU/MediaCodec/MF/VT)' : 'WebCodecs OK, no HW H.264 -> Lambda') : 'Unavailable -> Lambda'}</span></div>
+                      <div><strong>Video Watcher</strong><span>Abort &amp; fallback Lambda if 1s video &gt;= 1.5s encode</span></div>
+                      <div><strong>Realtime / Storage</strong><span>WebRTC: {capabilities.webRtc ? 'Yes' : 'No'} · localStorage: {capabilities.localStorageKeys} keys ({capabilities.localStorageKb} KB)</span></div>
+                    </div>
+                  ) : (
+                    <p className="dev-empty">Probing browser capabilities…</p>
+                  )}
+                </div>
+
+                <div className="dev-card">
+                  <div className="dev-card-head">
+                    <h3>Upload &amp; Compression Trace (Sesi Ini)</h3>
+                    {uploadTrace.length > 0 && (
+                      <button type="button" className="dev-chip" onClick={() => clearUploadTelemetry()}>
+                        Clear
+                      </button>
+                    )}
+                  </div>
+                  {uploadTrace.length === 0 ? (
+                    <p className="dev-empty">Belum ada upload pada sesi ini. Upload foto/video di chat, threads, atau avatar untuk melihat rute kompresi &amp; upload.</p>
+                  ) : (
+                    <div className="dev-list">
+                      {uploadTrace.map((item) => {
+                        const savedPct = item.originalBytes > 0
+                          ? Math.round((1 - item.finalBytes / item.originalBytes) * 100)
+                          : 0
+                        return (
+                          <div key={item.id} className="dev-list-row">
+                            <div>
+                              <strong>{item.fileName}</strong>{' '}
+                              <span className="dev-chip">{item.purpose}</span>{' '}
+                              <span className="dev-chip">{item.compressionPath === 'client-worker' ? 'Client Worker' : 'Server Lambda'}</span>{' '}
+                              <span className="dev-chip">{item.uploadRoute === 'r2-presigned' ? 'R2 Presigned PUT' : 'Server Proxy'}</span>
+                              <div className="dev-meta">
+                                {item.at} · {(item.originalBytes / 1024).toFixed(1)} KB -&gt; {(item.finalBytes / 1024).toFixed(1)} KB ({savedPct >= 0 ? `-${savedPct}%` : `+${Math.abs(savedPct)}%`}) · {item.durationMs}ms
+                                {item.fallbackReason ? ` · fallback: ${item.fallbackReason}` : ''}
+                              </div>
+                            </div>
+                          </div>
+                        )
+                      })}
+                    </div>
+                  )}
                 </div>
               </div>
             )}

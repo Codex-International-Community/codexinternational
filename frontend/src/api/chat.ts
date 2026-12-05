@@ -1,5 +1,6 @@
 import { apiRequest, apiUpload, getSession, uploadWithProgress, type UploadProgressHandler } from './client'
 import { compressMediaInWorker } from '../utils/mediaCompressor'
+import { recordUploadTelemetry } from '../utils/devTelemetry'
 import type { Message } from '../types/chat'
 
 export interface ChatMessageWire {
@@ -110,6 +111,7 @@ export async function uploadChatMedia(
   onProgress?: UploadProgressHandler,
   signal?: AbortSignal,
 ): Promise<ChatMediaUploadResult> {
+  const startedAt = performance.now()
   const user = getSession()?.user
   const tier = user?.can_bypass_compress ? 'pro' : 'standard'
   const prepared = await compressMediaInWorker(file, {
@@ -147,18 +149,42 @@ export async function uploadChatMedia(
       signal,
     })
 
-    return await apiRequest<ChatMediaUploadResult>(`/api/v1/media/${presign.mediaId}/complete`, {
+    const done = await apiRequest<ChatMediaUploadResult>(`/api/v1/media/${presign.mediaId}/complete`, {
       method: 'POST',
       body: { clientCompressed: prepared.clientCompressed },
     })
+    recordUploadTelemetry({
+      purpose: 'chat',
+      fileName: safeName,
+      mimeType: uploadFile.type || 'application/octet-stream',
+      originalBytes: file.size,
+      finalBytes: uploadFile.size,
+      compressionPath: prepared.clientCompressed ? 'client-worker' : 'server-lambda',
+      uploadRoute: 'r2-presigned',
+      fallbackReason: prepared.fallbackReason,
+      durationMs: Math.round(performance.now() - startedAt),
+    })
+    return done
   } catch (error) {
     if (signal?.aborted) throw error
     console.warn('Direct R2 presigned upload fallback to server proxy:', error)
-    return apiUpload<ChatMediaUploadResult>('/api/v1/media', uploadFile, safeName, {
+    const done = await apiUpload<ChatMediaUploadResult>('/api/v1/media', uploadFile, safeName, {
       'X-Channel-Id': channelId,
       'X-Media-Checked': '1',
       ...(prepared.clientCompressed ? { 'X-Client-Compressed': '1' } : {}),
     }, onProgress, signal)
+    recordUploadTelemetry({
+      purpose: 'chat',
+      fileName: safeName,
+      mimeType: uploadFile.type || 'application/octet-stream',
+      originalBytes: file.size,
+      finalBytes: uploadFile.size,
+      compressionPath: prepared.clientCompressed ? 'client-worker' : 'server-lambda',
+      uploadRoute: 'server-proxy',
+      fallbackReason: prepared.fallbackReason ?? 'r2-presign-fallback',
+      durationMs: Math.round(performance.now() - startedAt),
+    })
+    return done
   }
 }
 

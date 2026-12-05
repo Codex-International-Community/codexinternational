@@ -10,6 +10,7 @@ import {
   type AuthUserProfile,
 } from './client'
 import { compressMediaInWorker } from '../utils/mediaCompressor'
+import { recordUploadTelemetry } from '../utils/devTelemetry'
 
 export type OAuthProvider = 'github' | 'google'
 
@@ -238,6 +239,7 @@ export async function uploadProfileAvatar(file: File): Promise<AuthUserProfile> 
   if (file.size <= 0 || file.size > 5 * 1024 * 1024) {
     throw new Error('Profile photos must be between 1 byte and 5 MB.')
   }
+  const startedAt = performance.now()
   const prepared = await compressMediaInWorker(file, { purpose: 'avatar' })
   const uploadFile = prepared.file
   const safeName = uploadFile.name.replace(/[^a-zA-Z0-9._-]/g, '_').replace(/^\.+/, '').slice(0, 120) || 'avatar'
@@ -247,6 +249,17 @@ export async function uploadProfileAvatar(file: File): Promise<AuthUserProfile> 
     safeName,
     prepared.clientCompressed ? { 'X-Client-Compressed': '1' } : {},
   )
+  recordUploadTelemetry({
+    purpose: 'avatar',
+    fileName: safeName,
+    mimeType: uploadFile.type || 'application/octet-stream',
+    originalBytes: file.size,
+    finalBytes: uploadFile.size,
+    compressionPath: prepared.clientCompressed ? 'client-worker' : 'server-lambda',
+    uploadRoute: 'server-proxy',
+    fallbackReason: prepared.fallbackReason,
+    durationMs: Math.round(performance.now() - startedAt),
+  })
   if (!uploaded.attachment?.id) {
     throw new Error('The media service did not return the uploaded profile photo.')
   }

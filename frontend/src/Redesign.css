@@ -4134,6 +4134,33 @@ dialog.modal {
 .upload-progress--error .upload-progress-fill { background:var(--danger); box-shadow:none; }
 @keyframes upload-progress-enter { from {opacity:0;transform:translateY(5px)} to {opacity:1;transform:translateY(0)} }
 @keyframes upload-progress-spin { to {transform:rotate(360deg)} }
+.dev-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+.dev-runtime-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 10px;
+}
+.dev-runtime-grid > div {
+  display: grid;
+  gap: 3px;
+  padding: 10px 12px;
+  border: 1px solid var(--line, #2a2a2e);
+  border-radius: 10px;
+  background: var(--bg, #111113);
+  font-size: 0.82rem;
+}
+.dev-runtime-grid strong {
+  color: var(--muted, #a8a8b2);
+  font-size: 0.74rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
 .upload-progress-cancel {
   display: inline-flex;
   align-items: center;
