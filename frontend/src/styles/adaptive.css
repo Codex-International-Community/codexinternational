@@ -4679,12 +4679,15 @@ dialog.modal--discord-server::backdrop {
   max-width: 240px;
 }
 
-.social-compose-preview img {
+.social-compose-preview img,
+.social-compose-preview video {
+  display: block;
   max-width: 100%;
   max-height: 180px;
   border-radius: 8px;
   border: 1px solid var(--line);
   object-fit: cover;
+  background: #0b0d12;
 }
 
 .social-compose-preview--sticker img {
