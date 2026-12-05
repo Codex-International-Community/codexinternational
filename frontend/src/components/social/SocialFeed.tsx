@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent, type RefObject, type TouchEvent } from 'react'
 import { extractHashtags } from '../common/TaggedText'
 import type { MentionCandidate } from '../common/TagAutocomplete'
-import type { SocialActivityItem } from '../../api/social'
 import { SocialComposer, type SocialPublishPayload, type SocialReplyPayload } from './SocialComposer'
 import { SocialPostCard, type ReplySubmitPayload } from './SocialPostCard'
 import type { User } from '../../types/chat'
@@ -19,7 +18,6 @@ interface SocialFeedProps {
   onOpenProfile: (userId: string) => void
   currentUsername: string
   posts: SocialPost[]
-  activities?: SocialActivityItem[]
   socialTab: SocialTab
   followedHandles: string[]
   composerRef: RefObject<HTMLTextAreaElement | null>
@@ -53,7 +51,6 @@ export function SocialFeed({
   onOpenProfile,
   currentUsername,
   posts,
-  activities = [],
   socialTab,
   followedHandles,
   composerRef,
