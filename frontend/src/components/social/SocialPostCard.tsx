@@ -94,7 +94,7 @@ export function SocialPostCard({
   const [replyMediaName, setReplyMediaName] = useState<string | undefined>()
   const [replyMediaType, setReplyMediaType] = useState<string | undefined>()
   const [replyPreviewUrl, setReplyPreviewUrl] = useState<string | undefined>()
-  const replyPreviewUrlRef = useRef<string | undefined>()
+  const replyPreviewUrlRef = useRef<string | undefined>(undefined)
   const pendingReplyFileRef = useRef<File | null>(null)
   const [replySticker, setReplySticker] = useState<StickerItem | undefined>()
   const [replyPickerOpen, setReplyPickerOpen] = useState(false)
@@ -240,7 +240,7 @@ export function SocialPostCard({
     pendingReplyFileRef.current = file
     setReplyMediaUrl(undefined)
     setReplyMediaName(undefined)
-    setReplyMediaType(undefined)
+    setReplyMediaType(file.type)
     void uploadReplyFile(file)
   }
 
@@ -865,7 +865,7 @@ export function SocialPostCard({
                 phase={replyUploadPhase}
                 error={replyUploadError}
                 previewUrl={replyPreviewUrl}
-                mediaType={pendingReplyFileRef.current?.type ?? replyMediaType}
+                mediaType={replyMediaType}
                 onRetry={retryReplyUpload}
               />
             )}

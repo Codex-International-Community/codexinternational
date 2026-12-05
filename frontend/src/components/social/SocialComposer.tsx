@@ -59,7 +59,7 @@ export function SocialComposer({
   const [mediaName, setMediaName] = useState<string | undefined>()
   const [mediaType, setMediaType] = useState<string | undefined>()
   const [uploadPreviewUrl, setUploadPreviewUrl] = useState<string | undefined>()
-  const uploadPreviewUrlRef = useRef<string | undefined>()
+  const uploadPreviewUrlRef = useRef<string | undefined>(undefined)
   const pendingMediaFilesRef = useRef<File[]>([])
   const [uploadingMedia, setUploadingMedia] = useState(false)
   const [uploadProgress, setUploadProgress] = useState(0)
@@ -135,7 +135,7 @@ export function SocialComposer({
     pendingMediaFilesRef.current = list
     setMediaUrl(undefined)
     setMediaName(undefined)
-    setMediaType(undefined)
+    setMediaType(list[0].type)
     void uploadFiles(list)
   }
 
@@ -237,7 +237,7 @@ export function SocialComposer({
             phase={uploadPhase}
             error={uploadError}
             previewUrl={uploadPreviewUrl}
-            mediaType={mediaType ?? pendingMediaFilesRef.current[0]?.type}
+            mediaType={mediaType}
             onRetry={retryUpload}
           />
         )}
