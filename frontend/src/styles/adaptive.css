@@ -8559,135 +8559,222 @@ button.text-tag:hover {
   }
 }
 
+/* Threads layout source-of-truth.
+   Keep the feed/sidebar as one desktop grid and switch to one-column flow on mobile. */
+.app-shell.view-social .workspace-body {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) 286px !important;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+}
 
-/* Threads responsive cleanup: keep the mobile-only activity control out of the
-   desktop timeline and make the compact layout predictable on narrow screens. */
-.app-shell.view-social .social-mobile-activity {
-  display: none;
+.app-shell.view-social .workspace-body > .chat-panel {
+  min-width: 0;
+  min-height: 0;
+  width: 100%;
+  overflow: hidden;
+}
+
+.app-shell.view-social .social-layout {
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  box-sizing: border-box;
 }
 
 .app-shell.view-social .social-feed-column {
-  box-sizing: border-box;
+  display: block;
+  width: min(100%, 780px);
+  max-width: 100%;
   min-width: 0;
-  max-width: 780px;
   margin-inline: auto;
+  box-sizing: border-box;
+}
+
+.app-shell.view-social .social-right-panel {
+  display: flex;
+  width: 286px;
+  min-width: 0;
+  max-width: 286px;
+  min-height: 0;
+  box-sizing: border-box;
+}
+
+.app-shell.view-social .social-mobile-activity {
+  display: none !important;
+}
+
+.app-shell.view-social .social-feed-column > .social-feed-tabs ~ .social-feed-tabs {
+  display: none !important;
 }
 
 @media (max-width: 767px) {
-  .app-shell.view-social .social-layout,
-  .app-shell.view-social .social-feed-column {
+  .app-shell.view-social .workspace {
+    grid-template-rows: 0 minmax(0, 1fr) var(--mobile-tabs-dock-height) !important;
+  }
+
+  .app-shell.view-social .topbar {
+    display: none !important;
+  }
+
+  .app-shell.view-social .workspace-body {
+    display: flex !important;
+    flex-direction: column;
+    grid-template-columns: minmax(0, 1fr) !important;
+    min-width: 0;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  .app-shell.view-social .workspace-body > .chat-panel {
+    display: flex !important;
+    flex: 1 1 auto;
     width: 100%;
     min-width: 0;
-    max-width: 100%;
+    min-height: 0;
+    overflow: hidden;
+    transform: none !important;
+    animation: none !important;
+  }
+
+  .app-shell.view-social .social-layout {
+    display: block;
+    flex: 1 1 auto;
+    width: 100%;
+    height: 100%;
+    min-width: 0;
+    min-height: 0;
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 0;
   }
 
   .app-shell.view-social .social-feed-column {
-    padding: 12px 14px max(190px, calc(150px + env(safe-area-inset-bottom, 0px)));
+    display: block;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    min-height: 100%;
+    margin: 0;
+    padding: 0 14px calc(var(--mobile-tabs-dock-height) + 136px);
+    box-sizing: border-box;
   }
 
   .app-shell.view-social .social-feed-tabs {
-    display: flex;
-    width: 100%;
+    position: sticky;
+    top: 0;
+    z-index: 30;
+    display: grid !important;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    align-items: stretch;
+    justify-content: stretch;
+    gap: 0;
+    width: calc(100% + 28px);
     min-width: 0;
-    gap: 8px;
-    margin: 0 0 10px;
-    overflow-x: auto;
-    overflow-y: hidden;
-    overscroll-behavior-x: contain;
-    scrollbar-width: none;
-    -webkit-overflow-scrolling: touch;
+    min-height: 54px;
+    margin: 0 -14px;
+    padding: 0 8px;
+    overflow: hidden;
+    border-bottom: 1px solid var(--line);
+    background: var(--workspace);
   }
 
-  .app-shell.view-social .social-feed-tabs::-webkit-scrollbar {
-    display: none;
+  .app-shell.view-social .social-feed-tabs[data-tab-count="2"] {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
   .app-shell.view-social .social-feed-tabs button {
-    flex: 0 0 auto;
-    min-width: max-content;
-    padding-inline: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    min-width: 0;
+    min-height: 54px;
+    height: 54px;
+    padding: 0 3px;
+    overflow: hidden;
+    font-size: clamp(10px, 3.35vw, 13px);
+    line-height: 1;
     white-space: nowrap;
+    text-overflow: clip;
+    transform: none !important;
+  }
+
+  .app-shell.view-social .social-feed-tabs button.active {
+    font-size: clamp(10px, 3.35vw, 13px);
+    font-weight: 800;
   }
 
   .app-shell.view-social .social-mobile-activity {
-    display: block;
-    position: relative;
-    margin: 0 0 12px;
+    display: flex !important;
+    align-items: center;
+    justify-content: flex-end;
+    width: 100%;
+    margin: 8px 0 12px;
   }
 
   .app-shell.view-social .social-mobile-activity-toggle {
-    display: flex;
+    display: inline-flex;
     align-items: center;
-    gap: 9px;
-    width: 100%;
-    min-height: 42px;
-    padding: 0 12px;
+    justify-content: center;
+    gap: 8px;
+    min-height: 34px;
+    padding: 0 11px;
     border: 1px solid var(--line);
-    border-radius: 11px;
+    border-radius: 999px;
     background: var(--surface);
-    color: var(--text);
-    font: 650 .8rem/1.2 var(--landing-sans, 'Plus Jakarta Sans', system-ui, sans-serif);
-    text-align: left;
+    color: var(--muted);
+    font: 650 .75rem/1 var(--landing-sans, system-ui, sans-serif);
     cursor: pointer;
   }
 
-  .app-shell.view-social .social-mobile-activity-dot {
-    width: 7px;
-    height: 7px;
-    flex: 0 0 7px;
-    border-radius: 50%;
-    background: var(--accent);
-    box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 13%, transparent);
-  }
-
-  .app-shell.view-social .social-mobile-activity-count {
-    display: inline-grid;
-    place-items: center;
-    min-width: 21px;
-    height: 21px;
-    margin-left: auto;
-    padding-inline: 5px;
-    border-radius: 999px;
+  .app-shell.view-social .social-mobile-activity-toggle[aria-expanded="true"] {
+    border-color: var(--accent-border);
     background: var(--accent-bg);
     color: var(--accent);
-    font: 700 .68rem/1 var(--landing-mono, monospace);
   }
 
   .app-shell.view-social .social-mobile-activity-panel {
+    width: 100%;
     margin-top: 8px;
-    padding: 12px;
+    padding: 10px;
+    box-sizing: border-box;
     border: 1px solid var(--line);
     border-radius: 12px;
     background: var(--surface);
-    box-shadow: 0 12px 30px rgba(0, 0, 0, .2);
   }
 
   .app-shell.view-social .social-mobile-activity-panel .social-right-panel {
-    display: flex;
-    max-height: min(42dvh, 360px);
-    padding: 0;
+    display: flex !important;
+    width: 100%;
+    max-width: none;
+    max-height: min(42dvh, 340px);
+    min-height: 0;
     overflow: auto;
+    padding: 0;
     border: 0;
     background: transparent;
   }
 
   .app-shell.view-social .social-mobile-activity-panel .social-aside-section {
+    width: 100%;
     padding: 0;
     border: 0;
   }
 
-  .app-shell.view-social .social-mobile-activity-panel .social-aside-heading {
-    margin-bottom: 10px;
-  }
-
   .app-shell.view-social .social-mobile-activity-panel .social-activity-list {
-    gap: 8px;
+    gap: 7px;
   }
 
-  .app-shell.view-social .social-composer {
-    width: 100%;
-    max-width: 100%;
-    box-sizing: border-box;
+  .app-shell.view-social .social-composer,
+  .app-shell.view-social .social-composer--reply {
+    max-width: none !important;
   }
 }
 
@@ -8698,11 +8785,14 @@ button.text-tag:hover {
   }
 
   .app-shell.view-social .social-feed-tabs {
-    gap: 4px;
+    width: calc(100% + 24px);
+    margin-right: -12px;
+    margin-left: -12px;
+    padding-inline: 6px;
   }
 
   .app-shell.view-social .social-feed-tabs button {
-    padding-inline: 10px;
-    font-size: .72rem;
+    padding-inline: 2px;
+    font-size: 10.5px;
   }
 }
