@@ -49,7 +49,7 @@ export default function App() {
     const syncPublicRoute = () => {
       const pathname = window.location.pathname
       setPublicMoatRoute(parsePublicMoatRoute(pathname))
-      const match = pathname.match(/^\\/threads(?:\\/([^/]+))?\\/?$/)
+            const match = pathname.match(/^\/threads(?:\/([^/]+))?\/?$/)
       setPublicThreadsRoute(match
         ? { active: true, postId: match[1] ? decodeURIComponent(match[1]) : undefined }
         : { active: false })
