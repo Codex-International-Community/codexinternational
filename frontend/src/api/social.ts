@@ -1,5 +1,6 @@
 import { apiRequest, getSession, uploadWithProgress, type UploadProgressHandler } from './client'
 import { compressMediaInWorker } from '../utils/mediaCompressor'
+import { recordUploadTelemetry } from '../utils/devTelemetry'
 import type { SocialPost, SocialReply, SocialStickerRef, SocialTab } from '../types/social'
 
 export interface SocialStickerDto {
@@ -166,6 +167,7 @@ export async function uploadSocialMedia(
   onProgress?: UploadProgressHandler,
   signal?: AbortSignal,
 ): Promise<{ url: string; name: string }> {
+  const startedAt = performance.now()
   const session = getSession()
   const tier = session?.user?.can_bypass_compress ? 'pro' : 'standard'
   const prepared = await compressMediaInWorker(file, {
@@ -188,6 +190,17 @@ export async function uploadSocialMedia(
     uploadFile,
     { method: 'POST', headers, withCredentials: true, onProgress, signal },
   )
+  recordUploadTelemetry({
+    purpose: 'social',
+    fileName: uploadFile.name || 'media',
+    mimeType: uploadFile.type || 'application/octet-stream',
+    originalBytes: file.size,
+    finalBytes: uploadFile.size,
+    compressionPath: prepared.clientCompressed ? 'client-worker' : 'server-lambda',
+    uploadRoute: 'server-proxy',
+    fallbackReason: prepared.fallbackReason,
+    durationMs: Math.round(performance.now() - startedAt),
+  })
   return { url: json.attachment.url, name: json.attachment.name }
 }
 
