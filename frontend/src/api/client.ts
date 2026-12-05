@@ -343,11 +343,103 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
   return (await res.json()) as T
 }
 
-export async function apiUpload<T>(path: string, file: Blob, fileName: string, extraHeaders: Record<string, string> = {}): Promise<T> {
+export interface UploadProgressEvent {
+  loaded: number
+  total: number
+  percent: number
+}
+
+export type UploadProgressHandler = (progress: UploadProgressEvent) => void
+
+interface UploadRequestOptions {
+  method?: 'POST' | 'PUT'
+  headers?: Record<string, string>
+  withCredentials?: boolean
+  onProgress?: UploadProgressHandler
+}
+
+/** Upload a raw Blob/File and report browser-measured byte progress. */
+export function uploadWithProgress<T>(
+  url: string,
+  file: Blob,
+  options: UploadRequestOptions = {},
+): Promise<T> {
+  return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest()
+    try {
+      xhr.open(options.method ?? 'POST', url)
+      xhr.withCredentials = options.withCredentials ?? false
+      for (const [name, value] of Object.entries(options.headers ?? {})) {
+        xhr.setRequestHeader(name, value)
+      }
+    } catch {
+      reject(new ApiError(0, 'UPLOAD_SETUP_FAILED', 'Could not initialize the media upload.'))
+      return
+    }
+
+    xhr.upload.addEventListener('progress', (event) => {
+      const total = event.lengthComputable && event.total > 0 ? event.total : file.size
+      const loaded = total > 0 ? Math.min(event.loaded, total) : 0
+      options.onProgress?.({
+        loaded,
+        total,
+        percent: total > 0 ? Math.min(100, Math.round((loaded / total) * 100)) : 100,
+      })
+    })
+
+    xhr.onload = () => {
+      const status = xhr.status
+      const responseText = xhr.responseText ?? ''
+      let payload: unknown
+      if (responseText) {
+        try {
+          payload = JSON.parse(responseText) as unknown
+        } catch {
+          payload = responseText
+        }
+      }
+
+      if (status < 200 || status >= 300) {
+        const body = payload && typeof payload === 'object'
+          ? payload as { error?: { code?: string; message?: string; retry_after_secs?: number }; message?: string }
+          : undefined
+        const retryAfterHeader = Number.parseInt(xhr.getResponseHeader('retry-after') ?? '', 10)
+        const retryAfter = body?.error?.retry_after_secs
+          ?? (Number.isFinite(retryAfterHeader) && retryAfterHeader > 0 ? retryAfterHeader : undefined)
+        reject(new ApiError(
+          status,
+          body?.error?.code ?? `HTTP_${status}`,
+          body?.error?.message ?? body?.message ?? xhr.statusText ?? 'Upload failed.',
+          retryAfter,
+        ))
+        return
+      }
+
+      resolve((payload === undefined ? undefined : payload) as T)
+    }
+
+    xhr.onerror = () => reject(new ApiError(0, 'NETWORK_ERROR', 'Could not connect to the media upload endpoint.'))
+    xhr.onabort = () => reject(new ApiError(0, 'UPLOAD_ABORTED', 'Media upload was cancelled.'))
+    try {
+      xhr.send(file)
+    } catch {
+      reject(new ApiError(0, 'UPLOAD_FAILED', 'Could not start the media upload.'))
+    }
+  })
+}
+
+export async function apiUpload<T>(
+  path: string,
+  file: Blob,
+  fileName: string,
+  extraHeaders: Record<string, string> = {},
+  onProgress?: UploadProgressHandler,
+): Promise<T> {
   let requestSession = memorySession
   if (requestSession && !requestSession.access_token && requestSession.device_id) {
     requestSession = await refreshSessionOnce()
   }
+
   const headers: Record<string, string> = {
     'Content-Type': file.type,
     'X-File-Name': fileName,
@@ -357,20 +449,19 @@ export async function apiUpload<T>(path: string, file: Blob, fileName: string, e
     headers.Authorization = `Bearer ${requestSession.access_token}`
   }
 
-  let res: Response
   try {
-    res = await fetch(`${API_BASE}${path}`, { method: 'POST', credentials: 'include', headers, body: file })
-  } catch {
-    throw new ApiError(0, 'NETWORK_ERROR', 'Could not connect to the media upload endpoint.')
-  }
-
-  if (res.status === 401 && (requestSession?.refresh_token || requestSession?.device_id)) {
-    const refreshed = await refreshSessionOnce(requestSession.refresh_token || requestSession.device_id)
-    if (refreshed) {
-      return apiUpload<T>(path, file, fileName, extraHeaders)
+    return await uploadWithProgress<T>(`${API_BASE}${path}`, file, {
+      method: 'POST',
+      headers,
+      withCredentials: true,
+      onProgress,
+    })
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 401 && (requestSession?.refresh_token || requestSession?.device_id)) {
+      const refreshed = await refreshSessionOnce(requestSession.refresh_token || requestSession.device_id)
+      if (refreshed) return apiUpload<T>(path, file, fileName, extraHeaders, onProgress)
+      throw new ApiError(401, 'UNAUTHORIZED', 'Session expired. Please sign in again.')
     }
-    throw new ApiError(401, 'UNAUTHORIZED', 'Session expired. Please sign in again.')
+    throw error
   }
-  if (!res.ok) throw await parseErrorResponse(res)
-  return (await res.json()) as T
 }

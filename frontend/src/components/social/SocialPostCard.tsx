@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom'
 import { uploadSocialMedia } from '../../api/social'
 import type { StickerItem } from '../../api/stickers'
 import { Icon } from '../common/Icon'
+import { UploadProgress, type UploadProgressStatus } from '../common/UploadProgress'
 import { Avatar } from '../common/Avatar'
 import { StickerPicker } from '../common/StickerPicker'
 import { TaggedText } from '../common/TaggedText'
@@ -94,6 +95,11 @@ export function SocialPostCard({
   const [replySticker, setReplySticker] = useState<StickerItem | undefined>()
   const [replyPickerOpen, setReplyPickerOpen] = useState(false)
   const [uploadingReplyMedia, setUploadingReplyMedia] = useState(false)
+  const [replyUploadProgress, setReplyUploadProgress] = useState(0)
+  const [replyUploadPhase, setReplyUploadPhase] = useState<UploadProgressStatus | null>(null)
+  const [replyUploadError, setReplyUploadError] = useState('')
+  const [replyUploadLabel, setReplyUploadLabel] = useState('Reply media')
+  const replyUploadResetTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const [showReplies, setShowReplies] = useState(false)
   const [contextMenu, setContextMenu] = useState<{ x: number; y: number } | null>(null)
   const [isEditing, setIsEditing] = useState(false)
@@ -183,13 +189,27 @@ export function SocialPostCard({
 
   const handleReplyFile = async (file?: File) => {
     if (!file) return
+    if (replyUploadResetTimerRef.current) window.clearTimeout(replyUploadResetTimerRef.current)
     setUploadingReplyMedia(true)
+    setReplyUploadProgress(0)
+    setReplyUploadPhase('uploading')
+    setReplyUploadError('')
+    setReplyUploadLabel(file.name)
     try {
-      const res = await uploadSocialMedia(file)
+      const res = await uploadSocialMedia(file, (update) => {
+        setReplyUploadProgress(update.percent)
+        if (update.percent >= 100) setReplyUploadPhase('processing')
+      })
       setReplyMediaUrl(res.url)
       setReplyMediaName(res.name)
+      setReplyUploadProgress(100)
+      setReplyUploadPhase('complete')
+      replyUploadResetTimerRef.current = window.setTimeout(() => setReplyUploadPhase(null), 1400)
     } catch (error) {
-      onNotify?.(error instanceof Error ? error.message : 'Media upload failed.')
+      const message = error instanceof Error ? error.message : 'Media upload failed.'
+      setReplyUploadPhase('error')
+      setReplyUploadError(message)
+      onNotify?.(message)
     } finally {
       setUploadingReplyMedia(false)
       if (replyFileRef.current) replyFileRef.current.value = ''
@@ -791,6 +811,10 @@ export function SocialPostCard({
                 Reply
               </button>
             </form>
+
+            {replyUploadPhase && (
+              <UploadProgress label={replyUploadLabel} progress={replyUploadProgress} phase={replyUploadPhase} error={replyUploadError} />
+            )}
 
             {replyMediaUrl && (
               <div className="social-compose-preview">

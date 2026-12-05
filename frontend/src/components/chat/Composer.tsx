@@ -7,6 +7,7 @@ import {
 } from 'react'
 import type { StickerItem } from '../../api/stickers'
 import { Icon } from '../common/Icon'
+import { UploadProgress, type UploadProgressStatus } from '../common/UploadProgress'
 import { StickerPicker } from '../common/StickerPicker'
 import { handleEnterToSubmit } from '../../utils/composerKey'
 import type { Attachment, Message } from '../../types/chat'
@@ -18,6 +19,9 @@ interface ComposerProps {
   replyTo: Message | null
   editingId: string | null
   attachment: Attachment | null
+  uploadProgress?: number | null
+  uploadPhase?: UploadProgressStatus | null
+  uploadError?: string
   onChange: (value: string) => void
   onSubmit: (e?: FormEvent) => void
   onCancelReply: () => void
@@ -36,6 +40,9 @@ export function Composer({
   replyTo,
   editingId,
   attachment,
+  uploadProgress = null,
+  uploadPhase = null,
+  uploadError = '',
   onChange,
   onSubmit,
   onCancelReply,
@@ -49,6 +56,7 @@ export function Composer({
   const fileInputRef = useRef<HTMLInputElement>(null)
   const inputId = useId()
   const [stickerOpen, setStickerOpen] = useState(false)
+  const uploadBusy = uploadPhase === 'uploading' || uploadPhase === 'processing'
 
   const handleFilesChange = (files: FileList | null) => {
     if (!files || files.length === 0) return
@@ -87,7 +95,7 @@ export function Composer({
           <div className="attachment-chip">
             <Icon name="paperclip" size={14} />
             {attachment.name}
-            <button type="button" onClick={onRemoveAttachment} aria-label="Remove attachment">
+            <button type="button" onClick={onRemoveAttachment} aria-label="Remove attachment" disabled={uploadBusy}>
               <Icon name="close" size={13} />
             </button>
           </div>
@@ -99,6 +107,7 @@ export function Composer({
             className="attach"
             aria-label="Attach file"
             title="Attach file"
+            disabled={uploadBusy}
             onClick={() => fileInputRef.current?.click()}
           >
             <Icon name="plus" size={20} />
@@ -123,6 +132,7 @@ export function Composer({
               type="button"
               aria-label="Attach image"
               title="Attach image"
+              disabled={uploadBusy}
               onClick={() => fileInputRef.current?.click()}
             >
               <Icon name="image" size={18} />
@@ -148,13 +158,22 @@ export function Composer({
               className="send"
               aria-label={editingId ? 'Save edit' : 'Send message'}
               title={editingId ? 'Save edit' : 'Send message'}
-              disabled={!value.trim() && !attachment}
+              disabled={(!value.trim() && !attachment) || uploadBusy}
             >
               <Icon name={editingId ? 'save' : 'send'} size={17} />
             </button>
           </div>
         </div>
       </form>
+
+      {uploadPhase && (
+        <UploadProgress
+          label={attachment?.name ?? 'Attachment'}
+          progress={uploadProgress ?? 0}
+          phase={uploadPhase}
+          error={uploadError}
+        />
+      )}
 
       {stickerOpen && (
         <StickerPicker
@@ -173,6 +192,7 @@ export function Composer({
         multiple
         accept="image/avif,image/jpeg,image/png,image/gif,image/webp,video/mp4,video/webm,video/quicktime,application/pdf,text/plain,text/csv,application/zip,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-powerpoint,application/vnd.openxmlformats-officedocument.presentationml.presentation"
         hidden
+        disabled={uploadBusy}
         onChange={(e) => handleFilesChange(e.target.files)}
       />
 
