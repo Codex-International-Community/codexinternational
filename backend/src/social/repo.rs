@@ -9,7 +9,7 @@ use uuid::Uuid;
 use super::protocol::{
     CreatePostRequest, CreateReplyRequest, SocialActionKind, SocialActionStreamRecord,
     SocialActivityItem, SocialPostResponse, SocialReplyResponse, SocialStickerRef,
-    ToggleActionResponse,
+    ToggleActionResponse, UpdatePostRequest,
 };
 use crate::{error::AppError, state::AppState};
 
@@ -242,6 +242,61 @@ pub async fn create_post(
         saved: false,
         created_at: now,
     })
+}
+
+pub async fn update_post(
+    state: &AppState,
+    user_id: Uuid,
+    post_id: Uuid,
+    req: UpdatePostRequest,
+) -> Result<SocialPostResponse, AppError> {
+    let content = req.content.trim().to_string();
+    if content.chars().count() > 500 {
+        return Err(AppError::BadRequest(
+            "post content cannot exceed 500 characters".into(),
+        ));
+    }
+
+    let row: Option<(Uuid, Option<String>, Option<Uuid>)> =
+        sqlx::query_as("SELECT user_id, media_url, sticker_id FROM posts WHERE id = $1")
+            .bind(post_id)
+            .fetch_optional(&state.pg)
+            .await?;
+    let Some((owner_id, media_url, sticker_id)) = row else {
+        return Err(AppError::NotFound("post not found".into()));
+    };
+    if owner_id != user_id {
+        return Err(AppError::Forbidden(
+            "cannot edit another user's post".into(),
+        ));
+    }
+    if content.is_empty() && media_url.is_none() && sticker_id.is_none() {
+        return Err(AppError::BadRequest(
+            "post must have text, media, or a sticker".into(),
+        ));
+    }
+
+    let stored_content = encode_mentions(&state.pg, &content).await?;
+    sqlx::query("UPDATE posts SET content = $1, updated_at = $2 WHERE id = $3")
+        .bind(&stored_content)
+        .bind(Utc::now())
+        .bind(post_id)
+        .execute(&state.pg)
+        .await?;
+
+    crate::ai::features::spawn_index_content(
+        state.pg.clone(),
+        "post",
+        post_id,
+        None,
+        Some(user_id),
+        content,
+    );
+
+    let mut posts = list_posts(state, user_id, None, 1, Some(post_id)).await?;
+    posts
+        .pop()
+        .ok_or_else(|| AppError::NotFound("post not found".into()))
 }
 
 pub async fn create_reply(

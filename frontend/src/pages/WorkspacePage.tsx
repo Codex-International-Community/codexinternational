@@ -8,7 +8,7 @@ import { promoteChannelToWiki, promotePostToWiki, type ChannelResolution, clearC
 import type { AuthSession } from '../api/client'
 import { ApiError } from '../api/client'
 import { deleteMessage as deleteChatMessage, editMessage as editChatMessage, listMessages, listPinnedMessages, mapChatMessage, pinMessage, postMessage, toggleMessageReaction, unpinMessage, uploadChatMedia, type ChatMessageWire } from '../api/chat'
-import { createSocialPost, createSocialReply, deleteSocialPost, deleteSocialReply, listSocialActivity, listSocialPosts, toggleSocialAction, type SocialActivityItem } from '../api/social'
+import { createSocialPost, createSocialReply, deleteSocialPost, deleteSocialReply, listSocialActivity, listSocialPosts, toggleSocialAction, updateSocialPost, type SocialActivityItem } from '../api/social'
 import { saveSticker } from '../api/stickers'
 import { inspectZipFile } from '../utils/zipGuard'
 import { createChannel as createChannelApi, createCommunity, createCommunityCategory, createCommunityEvent, createOrGetDm, deleteCommunity, getCommunityInvite, getCommunityMemberSettings, joinCommunity, leaveCommunity, listChannels, listCommunities, listCommunityCategories, listCommunityMembers, updateCommunity, updateCommunityMemberSettings, updateCommunityNickname, type CommunityCategory, type CommunityMemberSettings } from '../api/communities'
@@ -1994,6 +1994,16 @@ export function WorkspacePage({
                     .catch((error: unknown) => {
                       notify(error instanceof Error ? error.message : 'Failed to delete post.')
                     })
+                }}
+                onEditPost={async (postId, content) => {
+                  try {
+                    const updated = await updateSocialPost(postId, content, session.user.username)
+                    setSocialPosts((prev) => prev.map((p) => (p.id === postId ? updated : p)))
+                    notify('Threads berhasil diperbarui.')
+                  } catch (error: unknown) {
+                    notify(error instanceof Error ? error.message : 'Failed to update post.')
+                    throw error
+                  }
                 }}
                 onDeleteReply={(postId, replyId) => {
                   void deleteSocialReply(replyId)

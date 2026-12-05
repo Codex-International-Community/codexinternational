@@ -32,6 +32,7 @@ interface SocialPostCardProps {
   onToggleReplyForm: (id: string, parentReply?: { id: string; handle: string } | null) => void
   onReplyDraftChange: (value: string) => void
   onSubmitReply: (e: FormEvent, postId: string, payload: ReplySubmitPayload, reset: () => void) => void
+  onEditPost?: (postId: string, content: string) => Promise<void>
   onDeletePost: (postId: string) => void
   onDeleteReply: (postId: string, replyId: string) => void
   onSaveSticker: (stickerId: string) => void
@@ -67,17 +68,19 @@ export function SocialPostCard({
   onToggleReplyForm,
   onReplyDraftChange,
   onSubmitReply,
+  onEditPost,
+  onDeletePost,
   onDeleteReply,
   onSaveSticker,
   onShare,
   onPromoteToWiki,
-  onDeletePost,
   onNotify,
   replyTarget,
   mentionCandidates = [],
   hashtags = [],
   onTagClick,
   isDev = false,
+  onDevDeletePost,
   onDevDeleteReply,
   onReportPost,
   onReportReply,
@@ -93,9 +96,37 @@ export function SocialPostCard({
   const [uploadingReplyMedia, setUploadingReplyMedia] = useState(false)
   const [showReplies, setShowReplies] = useState(false)
   const [contextMenu, setContextMenu] = useState<{ x: number; y: number } | null>(null)
+  const [isEditing, setIsEditing] = useState(false)
+  const [editDraft, setEditDraft] = useState(post.text)
+  const [savingEdit, setSavingEdit] = useState(false)
   const longPressTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const touchStartPoint = useRef<{ x: number; y: number } | null>(null)
   const [replyCursorPos, setReplyCursorPos] = useState<number | null>(null)
+
+  const isOwnPost = post.userId === currentUser.id || post.handle === currentUsername
+
+  const handleSaveEdit = async (e: FormEvent) => {
+    e.preventDefault()
+    if (!onEditPost || savingEdit) return
+    const trimmed = editDraft.trim()
+    if (!trimmed && !post.media && !post.sticker) {
+      onNotify?.('Teks Threads tidak boleh kosong.')
+      return
+    }
+    if (trimmed === post.text) {
+      setIsEditing(false)
+      return
+    }
+    setSavingEdit(true)
+    try {
+      await onEditPost(post.id, trimmed)
+      setIsEditing(false)
+    } catch {
+      // Error already notified by caller
+    } finally {
+      setSavingEdit(false)
+    }
+  }
 
   const clearLongPress = () => {
     if (longPressTimer.current) clearTimeout(longPressTimer.current)
@@ -423,11 +454,59 @@ export function SocialPostCard({
               style={{ left: contextMenu.x, top: contextMenu.y }}
               onClick={(event) => event.stopPropagation()}
             >
-              {post.handle === currentUsername && (
-                <button type="button" role="menuitem" className="danger-text" onClick={() => { setContextMenu(null); onDeletePost(post.id) }}>Delete Threads</button>
+              {!readOnly && isOwnPost && (
+                <>
+                  {onEditPost && (
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={() => {
+                        setContextMenu(null)
+                        setEditDraft(post.text)
+                        setIsEditing(true)
+                      }}
+                    >
+                      Edit Threads
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    role="menuitem"
+                    className="danger-text"
+                    onClick={() => {
+                      setContextMenu(null)
+                      onDeletePost(post.id)
+                    }}
+                  >
+                    Delete Threads
+                  </button>
+                </>
               )}
-              {post.handle !== currentUsername && onReportPost && (
-                <button type="button" role="menuitem" className="danger-text" onClick={() => { setContextMenu(null); onReportPost(post.id) }}>Report Threads</button>
+              {!readOnly && !isOwnPost && isDev && onDevDeletePost && (
+                <button
+                  type="button"
+                  role="menuitem"
+                  className="danger-text"
+                  onClick={() => {
+                    setContextMenu(null)
+                    onDevDeletePost(post.id)
+                  }}
+                >
+                  Dev Delete Threads
+                </button>
+              )}
+              {!readOnly && !isOwnPost && onReportPost && (
+                <button
+                  type="button"
+                  role="menuitem"
+                  className="danger-text"
+                  onClick={() => {
+                    setContextMenu(null)
+                    onReportPost(post.id)
+                  }}
+                >
+                  Report Threads
+                </button>
               )}
               {!readOnly && onPromoteToWiki && (
                 <button type="button" role="menuitem" onClick={() => { setContextMenu(null); onPromoteToWiki(post.id) }}>Promote to Wiki</button>
@@ -440,17 +519,64 @@ export function SocialPostCard({
                   onNotify?.('Teks Threads berhasil disalin.')
                 }}>Copy text</button>
               )}
-              <button type="button" role="menuitem" onClick={() => { setContextMenu(null); onToggleReplyForm(post.id) }}>Reply / Comment</button>
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => {
+                  setContextMenu(null)
+                  if (readOnly) {
+                    onRequireAuth?.()
+                    return
+                  }
+                  setShowReplies(true)
+                  onToggleReplyForm(post.id)
+                }}
+              >
+                Reply / Comment
+              </button>
             </div>
           </>,
           document.body
         )}
 
-        {post.text && (
+        {isEditing ? (
+          <form className="social-reply-form" onSubmit={(e) => void handleSaveEdit(e)}>
+            <textarea
+              rows={3}
+              maxLength={500}
+              autoFocus
+              value={editDraft}
+              disabled={savingEdit}
+              onChange={(e) => setEditDraft(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Escape') {
+                  e.preventDefault()
+                  setIsEditing(false)
+                  return
+                }
+                handleEnterToSubmit(
+                  e,
+                  Boolean(editDraft.trim() || post.media || post.sticker),
+                  () => e.currentTarget.form?.requestSubmit(),
+                )
+              }}
+              placeholder="Edit Threads..."
+            />
+            <button type="button" disabled={savingEdit} onClick={() => setIsEditing(false)}>
+              Cancel
+            </button>
+            <button
+              type="submit"
+              disabled={savingEdit || (!editDraft.trim() && !post.media && !post.sticker)}
+            >
+              {savingEdit ? 'Saving...' : 'Save'}
+            </button>
+          </form>
+        ) : post.text ? (
           <p className="social-post-copy">
             <TaggedText text={post.text} onTagClick={onTagClick} />
           </p>
-        )}
+        ) : null}
 
         {post.media && (
           isVideoMedia(post.media, post.mediaAlt) ? (

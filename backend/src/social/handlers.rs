@@ -9,7 +9,9 @@ use axum::{
 use uuid::Uuid;
 
 use super::{
-    protocol::{CreatePostRequest, CreateReplyRequest, ListPostsQuery, SocialActionKind},
+    protocol::{
+        CreatePostRequest, CreateReplyRequest, ListPostsQuery, SocialActionKind, UpdatePostRequest,
+    },
     repo,
 };
 use crate::{
@@ -84,6 +86,16 @@ pub async fn create_post(
 ) -> Result<impl IntoResponse, AppError> {
     let post = repo::create_post(&state, user.user_id, req).await?;
     Ok((StatusCode::CREATED, Json(post)))
+}
+
+pub async fn update_post(
+    State(state): State<Arc<AppState>>,
+    user: AuthUser,
+    Path(post_id): Path<Uuid>,
+    Json(req): Json<UpdatePostRequest>,
+) -> Result<impl IntoResponse, AppError> {
+    let post = repo::update_post(&state, user.user_id, post_id, req).await?;
+    Ok(Json(post))
 }
 
 pub async fn create_reply(

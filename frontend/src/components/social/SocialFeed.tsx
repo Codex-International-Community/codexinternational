@@ -28,6 +28,7 @@ interface SocialFeedProps {
   onToggleFollow: (handle: string) => void
   onToggleAction: (id: string, action: 'liked' | 'reposted' | 'saved') => void
   onSubmitReply: (e: FormEvent, id: string, payload: ReplySubmitPayload, reset: () => void) => void
+  onEditPost?: (postId: string, content: string) => Promise<void>
   onDeletePost: (postId: string) => void
   onDeleteReply: (postId: string, replyId: string) => void
   onSaveSticker: (stickerId: string) => void
@@ -60,6 +61,7 @@ export function SocialFeed({
   onToggleFollow,
   onToggleAction,
   onSubmitReply,
+  onEditPost,
   onDeletePost,
   onDeleteReply,
   onSaveSticker,
@@ -363,6 +365,7 @@ export function SocialFeed({
               onToggleReplyForm={handleToggleReplyForm}
               onReplyDraftChange={setReplyDraft}
               onSubmitReply={handleSubmitReply}
+              onEditPost={onEditPost}
               onDeletePost={onDeletePost}
               onDeleteReply={onDeleteReply}
               onSaveSticker={onSaveSticker}

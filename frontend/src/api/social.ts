@@ -234,6 +234,18 @@ export async function deleteSocialPost(postId: string): Promise<void> {
   })
 }
 
+export async function updateSocialPost(
+  postId: string,
+  content: string,
+  currentUsername?: string,
+): Promise<SocialPost> {
+  const dto = await apiRequest<SocialPostDto>(`/api/v1/social/posts/${postId}`, {
+    method: 'PATCH',
+    body: { content },
+  })
+  return mapPostDto(dto, currentUsername)
+}
+
 export async function deleteSocialReply(replyId: string): Promise<void> {
   await apiRequest<void>(`/api/v1/social/replies/${replyId}`, {
     method: 'DELETE',
