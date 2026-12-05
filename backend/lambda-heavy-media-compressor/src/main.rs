@@ -361,10 +361,13 @@ async fn handle_video(
         .await);
     }
 
-    let out_bytes = tokio::fs::read(out_path)
+    let size_bytes = tokio::fs::metadata(out_path)
         .await
-        .context("failed to read transcoded mp4")?;
-    let size_bytes = out_bytes.len();
+        .context("failed to stat transcoded mp4")?
+        .len() as usize;
+    let out_stream = ByteStream::from_path(out_path)
+        .await
+        .context("failed to open transcoded mp4 stream")?;
 
     ctx.s3
         .put_object()
@@ -372,7 +375,7 @@ async fn handle_video(
         .key(&payload.dest_key)
         .content_type("video/mp4")
         .cache_control("public, max-age=31536000, immutable")
-        .body(ByteStream::from(out_bytes))
+        .body(out_stream)
         .send()
         .await
         .context("failed to upload compressed mp4 to R2")?;
@@ -515,10 +518,13 @@ async fn main() -> Result<(), LambdaError> {
         "LAMBDA_WEBHOOK_SECRET must not be empty"
     );
 
+    let http = reqwest::Client::builder()
+        .timeout(Duration::from_secs(15))
+        .build()?;
     let ctx = Arc::new(AppContext {
         s3: build_r2_client(&account_id, &access_key, &secret_key),
         bucket,
-        http: reqwest::Client::new(),
+        http,
         webhook_url,
         webhook_secret,
     });

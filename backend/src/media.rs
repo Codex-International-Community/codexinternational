@@ -891,7 +891,7 @@ pub async fn upload_social(
         && prepared.mime_type != "image/gif"
         && !state.config.aws_lambda_light_fn.trim().is_empty();
     let is_video_lambda =
-        prepared.kind == "video" && !state.config.aws_lambda_video_fn.trim().is_empty();
+        prepared.kind == "video" && !state.config.aws_lambda_heavy_fn.trim().is_empty();
 
     let attachment = store_direct_upload(
         &state,
@@ -913,7 +913,7 @@ pub async fn upload_social(
         if is_video_lambda {
             let dest_key = format!("compressed/videos/{}/{media_id}.mp4", auth.user_id);
             invoke_video_lambda(
-                state.config.aws_lambda_video_fn.trim(),
+                state.config.aws_lambda_heavy_fn.trim(),
                 media_id,
                 &r2_key,
                 &dest_key,
@@ -1278,9 +1278,24 @@ async fn invoke_video_lambda(
         "media_id": media_id.to_string(),
         "source_key": source_key,
         "dest_key": dest_key,
+        "kind": "video",
         "quality_tier": tier.as_str(),
     });
     invoke_lambda_event(fn_name, media_id, payload, "video").await
+}
+
+async fn invoke_heavy_file_lambda(
+    fn_name: &str,
+    media_id: Uuid,
+    source_key: &str,
+) -> Result<(), AppError> {
+    let payload = serde_json::json!({
+        "media_id": media_id.to_string(),
+        "source_key": source_key,
+        "dest_key": source_key,
+        "kind": "file",
+    });
+    invoke_lambda_event(fn_name, media_id, payload, "file").await
 }
 
 async fn invoke_light_media_lambda(
@@ -1384,8 +1399,11 @@ pub async fn complete(
     }
 
     let get_url = presigned_r2_url(&state.config, "GET", &r2_key, 60)?;
-    let needs_full_inspect =
-        kind == "image" || (kind == "file" && is_zip_or_office_mime(&mime_type));
+    let is_heavy_file = kind == "file"
+        && actual_size > 25 * 1024 * 1024
+        && !state.config.aws_lambda_heavy_fn.trim().is_empty();
+    let needs_full_inspect = kind == "image"
+        || (kind == "file" && is_zip_or_office_mime(&mime_type) && !is_heavy_file);
     let mut get_req = HTTP_CLIENT.get(get_url);
     if !needs_full_inspect {
         get_req = get_req.header(reqwest::header::RANGE, "bytes=0-63");
@@ -1411,7 +1429,7 @@ pub async fn complete(
         ))
     } else if kind == "image" {
         validate_image_dimensions(&downloaded).err()
-    } else if kind == "file" && is_zip_or_office_mime(&mime_type) {
+    } else if kind == "file" && is_zip_or_office_mime(&mime_type) && !is_heavy_file {
         validate_zip_bomb_if_archive(&mime_type, downloaded)
             .await
             .err()
@@ -1426,22 +1444,26 @@ pub async fn complete(
         return Err(err);
     }
 
-    let use_video_lambda = kind == "video" && !state.config.aws_lambda_video_fn.trim().is_empty();
+    let use_video_lambda = kind == "video" && !state.config.aws_lambda_heavy_fn.trim().is_empty();
+    let use_heavy_file_lambda = is_heavy_file;
     let use_light_lambda = kind == "image"
         && mime_type != "image/gif"
         && !state.config.aws_lambda_light_fn.trim().is_empty();
 
-    if use_video_lambda || use_light_lambda {
+    if use_video_lambda || use_heavy_file_lambda || use_light_lambda {
         if use_video_lambda {
             let dest_key = format!("compressed/videos/{}/{media_id}.mp4", auth.user_id);
             invoke_video_lambda(
-                state.config.aws_lambda_video_fn.trim(),
+                state.config.aws_lambda_heavy_fn.trim(),
                 media_id,
                 &r2_key,
                 &dest_key,
                 tier,
             )
             .await?;
+        } else if use_heavy_file_lambda {
+            invoke_heavy_file_lambda(state.config.aws_lambda_heavy_fn.trim(), media_id, &r2_key)
+                .await?;
         } else {
             let dest_key = match r2_key.rsplit_once('.') {
                 Some((stem, _)) => format!("{stem}.webp"),
