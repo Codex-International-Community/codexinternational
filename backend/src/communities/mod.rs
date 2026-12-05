@@ -53,6 +53,10 @@ pub fn router() -> Router<Arc<AppState>> {
             post(moderation::ban_member),
         )
         .route(
+            "/{community_id}/bans",
+            get(moderation::list_bans),
+        )
+        .route(
             "/{community_id}/bans/{user_id}",
             delete(moderation::unban_member),
         )

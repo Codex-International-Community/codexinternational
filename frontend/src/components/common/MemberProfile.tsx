@@ -3,7 +3,14 @@ import { uploadProfileAvatar, updateProfileAvatar } from '../../api/auth'
 import { ApiError, publicApiUrl } from '../../api/client'
 import { Icon } from './Icon'
 import type { User } from '../../types/chat'
-import { banCommunityMember, clearCommunityMemberTimeout, timeoutCommunityMember } from '../../api/moderation'
+import {
+  banCommunityMember,
+  clearCommunityMemberTimeout,
+  listCommunityBans,
+  timeoutCommunityMember,
+  unbanCommunityMember,
+  type CommunityBanEntry,
+} from '../../api/moderation'
 
 interface MemberProfileProps {
   user: User
@@ -49,6 +56,7 @@ export function MemberProfile({
   const [moderationReason, setModerationReason] = useState('')
   const [moderationBusy, setModerationBusy] = useState(false)
   const [moderationError, setModerationError] = useState('')
+  const [bans, setBans] = useState<CommunityBanEntry[] | null>(null)
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
@@ -70,52 +78,54 @@ export function MemberProfile({
   const serverJoined = formatProfileDate(user.serverJoinedAt)
 
 
-  const handleTimeout = async (durationSecs: number) => {
+  const runModerationAction = async (action: () => Promise<void>, fallbackError: string) => {
     if (!communityId || moderationBusy) return
     setModerationBusy(true)
     setModerationError('')
     try {
-      await timeoutCommunityMember(communityId, user.id, {
+      await action()
+    } catch (error) {
+      setModerationError(error instanceof Error ? error.message : fallbackError)
+    } finally {
+      setModerationBusy(false)
+    }
+  }
+
+  const handleTimeout = (durationSecs: number) =>
+    runModerationAction(async () => {
+      await timeoutCommunityMember(communityId!, user.id, {
         duration_secs: durationSecs,
         reason: moderationReason.trim(),
       })
       onNotify?.('Member timeout applied.')
-    } catch (error) {
-      setModerationError(error instanceof Error ? error.message : 'Could not timeout this member.')
-    } finally {
-      setModerationBusy(false)
-    }
-  }
+    }, 'Could not timeout this member.')
 
-  const handleClearTimeout = async () => {
-    if (!communityId || moderationBusy) return
-    setModerationBusy(true)
-    setModerationError('')
-    try {
-      await clearCommunityMemberTimeout(communityId, user.id)
+  const handleClearTimeout = () =>
+    runModerationAction(async () => {
+      await clearCommunityMemberTimeout(communityId!, user.id)
       onNotify?.('Member timeout cleared.')
-    } catch (error) {
-      setModerationError(error instanceof Error ? error.message : 'Could not clear this timeout.')
-    } finally {
-      setModerationBusy(false)
-    }
-  }
+    }, 'Could not clear this timeout.')
 
-  const handleBan = async () => {
-    if (!communityId || moderationBusy) return
+  const handleBan = () => {
     if (!window.confirm(`Ban @${user.username || user.name} from ${serverName ?? 'this community'}?`)) return
-    setModerationBusy(true)
-    setModerationError('')
-    try {
-      await banCommunityMember(communityId, user.id, { reason: moderationReason.trim() })
+    void runModerationAction(async () => {
+      await banCommunityMember(communityId!, user.id, { reason: moderationReason.trim() })
       onNotify?.('Member banned from this community.')
       onClose()
-    } catch (error) {
-      setModerationError(error instanceof Error ? error.message : 'Could not ban this member.')
-    } finally {
-      setModerationBusy(false)
-    }
+    }, 'Could not ban this member.')
   }
+
+  const handleLoadBans = () =>
+    runModerationAction(async () => {
+      setBans(await listCommunityBans(communityId!))
+    }, 'Could not load community bans.')
+
+  const handleUnban = (targetUserId: string) =>
+    runModerationAction(async () => {
+      await unbanCommunityMember(communityId!, targetUserId)
+      setBans((current) => current ? current.filter((item) => item.user_id !== targetUserId) : current)
+      onNotify?.('Member unbanned.')
+    }, 'Could not unban this member.')
 
   const handleAvatarUpload = async (file?: File) => {
     if (!file || avatarBusy) return
@@ -246,7 +256,20 @@ export function MemberProfile({
                 <button type="button" onClick={() => void handleTimeout(86400)} disabled={moderationBusy}>Timeout 1 day</button>
                 <button type="button" className="member-profile-remove" onClick={() => void handleClearTimeout()} disabled={moderationBusy}>Clear timeout</button>
                 <button type="button" className="member-profile-remove" onClick={() => void handleBan()} disabled={moderationBusy}>Ban member</button>
+                <button type="button" onClick={() => void handleLoadBans()} disabled={moderationBusy}>Ban list</button>
               </div>
+              {bans && (
+                <div className="member-profile-bans">
+                  {bans.length === 0 ? (
+                    <span className="member-profile-muted">No active bans in this community.</span>
+                  ) : bans.map((entry) => (
+                    <div key={entry.user_id} className="member-profile-ban-row">
+                      <span>@{entry.username}{entry.reason ? ` · ${entry.reason}` : ''}</span>
+                      <button type="button" onClick={() => void handleUnban(entry.user_id)} disabled={moderationBusy}>Unban</button>
+                    </div>
+                  ))}
+                </div>
+              )}
               {moderationError && <p className="member-profile-avatar-feedback is-error" role="alert">{moderationError}</p>}
             </section>
           )}

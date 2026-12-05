@@ -1,6 +1,7 @@
 import { useState, type FormEvent, type RefObject } from 'react'
 import { runAiSlashCommand, type AiSlashCommandResponse } from '../../api/ai'
 import { CodeSnippetWorkbench } from './CodeSnippetWorkbench'
+import { renderMarkdownWithHighlight } from '../../utils/moatHelpers'
 import type { ChannelResolution } from '../../api/moat'
 import { saveSticker, type StickerItem } from '../../api/stickers'
 import { Icon } from '../common/Icon'
@@ -345,7 +346,7 @@ export function ChatPanel({
       {aiResponse && (
         <section className="chat-ai-ephemeral">
           <div className="chat-ai-ephemeral-head"><strong>{aiResponse.command} · {aiResponse.model}</strong><button type="button" onClick={() => setAiResponse(null)} aria-label="Close AI response">×</button></div>
-          <pre>{aiResponse.answer}</pre>
+          <div className="chat-ai-ephemeral-body">{renderMarkdownWithHighlight(aiResponse.answer)}</div>
           <small>{aiResponse.input_tokens.toLocaleString()} input · {aiResponse.output_tokens.toLocaleString()} output tokens · Ephemeral</small>
         </section>
       )}

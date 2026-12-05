@@ -12,6 +12,20 @@ export interface CommunityBanResponse {
   expires_at: string | null
 }
 
+export interface CommunityBanEntry {
+  user_id: string
+  username: string
+  display_name: string | null
+  reason: string
+  expires_at: string | null
+}
+
+export function listCommunityBans(communityId: string): Promise<CommunityBanEntry[]> {
+  return apiRequest<CommunityBanEntry[]>(
+    `/api/v1/communities/${encodeURIComponent(communityId)}/bans`,
+  )
+}
+
 export function timeoutCommunityMember(
   communityId: string,
   userId: string,

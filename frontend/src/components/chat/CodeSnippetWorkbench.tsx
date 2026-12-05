@@ -8,7 +8,14 @@ interface CodeSnippetWorkbenchProps {
   onNotify: (message: string) => void
 }
 
-function makeSandboxDocument(language: string, source: string): string {
+const RUNNABLE_SNIPPET_LANGUAGES = ['javascript', 'js', 'html'] as const
+type RunnableSnippetLanguage = (typeof RUNNABLE_SNIPPET_LANGUAGES)[number]
+
+function isRunnableSnippetLanguage(language: string): language is RunnableSnippetLanguage {
+  return (RUNNABLE_SNIPPET_LANGUAGES as readonly string[]).includes(language.toLowerCase())
+}
+
+function makeSandboxDocument(language: RunnableSnippetLanguage, source: string): string {
   const csp = '<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; script-src \'unsafe-inline\'; style-src \'unsafe-inline\'">'
   if (language === 'html') {
     return `<!doctype html><html><head><meta charset="utf-8">${csp}<style>body{font:14px system-ui;padding:14px;color:#171717}</style></head><body>${source}</body></html>`
@@ -90,8 +97,9 @@ export function CodeSnippetWorkbench({ channelId, onClose, onNotify }: CodeSnipp
   }
 
   const handleRun = () => {
-    if (!snippet || !['javascript', 'js', 'html'].includes(snippet.language.toLowerCase())) return
-    setPreview(makeSandboxDocument(snippet.language.toLowerCase(), snippet.code))
+    const normalized = snippet?.language.toLowerCase() ?? ''
+    if (!snippet || !isRunnableSnippetLanguage(normalized)) return
+    setPreview(makeSandboxDocument(normalized, snippet.code))
   }
 
   const diffLines = snippet?.diff_patch.split('\n') ?? []
@@ -119,7 +127,7 @@ export function CodeSnippetWorkbench({ channelId, onClose, onNotify }: CodeSnipp
         {error && <p className="snippet-error" role="alert">{error}</p>}
         {snippet && (
           <div className="snippet-result">
-            <div className="snippet-result-heading"><div><strong>{snippet.title || 'Untitled snippet'}</strong><span>{snippet.language} · {snippet.is_public ? 'Public' : 'Private'}</span></div><div className="snippet-result-actions"><button type="button" onClick={() => void handleExplain()} disabled={busy}>Explain with AI</button><button type="button" onClick={handleRun} disabled={!['javascript','js','html'].includes(snippet.language.toLowerCase())}>Run sandbox</button></div></div>
+            <div className="snippet-result-heading"><div><strong>{snippet.title || 'Untitled snippet'}</strong><span>{snippet.language} · {snippet.is_public ? 'Public' : 'Private'}</span></div><div className="snippet-result-actions"><button type="button" onClick={() => void handleExplain()} disabled={busy}>Explain with AI</button><button type="button" onClick={handleRun} disabled={!isRunnableSnippetLanguage(snippet.language)}>Run sandbox</button></div></div>
             {diffLines.length > 0 && snippet.diff_patch && (
               <div className="snippet-diff" aria-label="Inline diff">
                 {diffLines.map((line, index) => <div className={line.startsWith('+') && !line.startsWith('+++') ? 'added' : line.startsWith('-') && !line.startsWith('---') ? 'removed' : ''} key={index}>{line || ' '}</div>)}
