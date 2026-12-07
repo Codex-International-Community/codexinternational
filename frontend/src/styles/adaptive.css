@@ -8745,3 +8745,98 @@ button.text-tag:hover {
     font-size: 10.5px;
   }
 }
+
+
+/* Threads activity cards: constrain inline media to the right-hand rail. */
+.app-shell.view-social .social-right-panel {
+  min-width: 0;
+  max-width: 286px;
+  overflow-x: hidden;
+}
+
+.app-shell.view-social .social-aside-section,
+.app-shell.view-social .social-activity-list {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+.app-shell.view-social .social-activity-item {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 4px;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+  overflow: hidden;
+}
+
+.app-shell.view-social .social-activity-meta {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+}
+
+.app-shell.view-social .social-activity-meta strong {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 48%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.app-shell.view-social .social-activity-meta span {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.app-shell.view-social .social-activity-meta time {
+  flex: 0 0 auto;
+  margin-left: auto;
+  white-space: nowrap;
+}
+
+.app-shell.view-social .social-activity-item .social-activity-media {
+  display: block;
+  width: auto;
+  height: auto;
+  max-width: 100%;
+  max-height: 132px;
+  min-width: 0;
+  object-fit: contain;
+  object-position: left center;
+  border-radius: 7px;
+  overflow: hidden;
+}
+
+.app-shell.view-social .social-activity-item video.social-activity-media {
+  width: 100%;
+  max-width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  max-height: 132px;
+  background: #08090d;
+}
+
+.app-shell.view-social .social-activity-item p {
+  display: -webkit-box;
+  min-width: 0;
+  max-width: 100%;
+  margin: 2px 0 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
