@@ -534,21 +534,28 @@ export function WorkspacePage({
   useEffect(() => {
     if (view !== 'social') return
     let cancelled = false
-    void Promise.all([
-      listSocialPosts(socialTab, session.user.username),
-      listSocialActivity(),
-    ])
-      .then(([posts, activities]) => {
-        if (!cancelled) {
-          setSocialPosts(posts)
-          setSocialActivities(activities)
-        }
+
+    // The feed and activity sidebar are independent resources. A failure in
+    // the activity endpoint must never prevent posts from rendering.
+    void listSocialPosts(socialTab, session.user.username)
+      .then((posts) => {
+        if (!cancelled) setSocialPosts(posts)
       })
       .catch((error: unknown) => {
         if (!cancelled) {
           notify(error instanceof Error ? error.message : 'Failed to load social posts.')
         }
       })
+
+    void listSocialActivity()
+      .then((activities) => {
+        if (!cancelled) setSocialActivities(activities)
+      })
+      .catch(() => {
+        // Activity is supplementary; keep the Threads feed available.
+        if (!cancelled) setSocialActivities([])
+      })
+
     return () => {
       cancelled = true
     }
