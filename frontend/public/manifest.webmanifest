@@ -9,7 +9,14 @@
   "orientation": "any",
   "background_color": "#0b1235",
   "theme_color": "#0b1235",
+  "prefer_related_applications": false,
   "icons": [
+    {
+      "src": "/icons/codex.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
     {
       "src": "/icons/codex-192.jpg",
       "sizes": "192x192",
