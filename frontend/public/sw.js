@@ -1,5 +1,5 @@
-const CACHE_NAME = 'codex-shell-v2';
-const APP_SHELL = ['/', '/manifest.webmanifest', '/icons/codex.svg'];
+const CACHE_NAME = 'codex-shell-v3';
+const APP_SHELL = ['/', '/manifest.webmanifest', '/icons/codex-install.svg'];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
