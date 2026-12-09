@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Icon } from '../common/Icon'
 import type { Channel } from '../../types/chat'
 import type { IconName, View } from '../../types/common'
+import type { SocialTab } from '../../types/social'
 
 interface TopbarProps {
   view: View
@@ -16,6 +17,8 @@ interface TopbarProps {
   onNavigateHome?: () => void
   onNavigateSocial?: () => void
   onNavigateDiscover?: () => void
+  socialTab?: SocialTab
+  onSocialTabChange?: (tab: SocialTab) => void
   onFocusSocialComposer: () => void
   onVoiceCallModal: () => void
   onVideoCallModal: () => void
@@ -41,6 +44,8 @@ export function Topbar({
   onNavigateHome,
   onNavigateSocial,
   onNavigateDiscover,
+  socialTab = 'for-you',
+  onSocialTabChange,
   onVoiceCallModal,
   onVideoCallModal,
   onOpenPinned,
@@ -201,6 +206,26 @@ export function Topbar({
         )}
       </div>
 
+      {isMobile && view === 'social' && onSocialTabChange && (
+        <nav className="topbar-social-tabs" aria-label="Threads timeline">
+          {([
+            { id: 'for-you', label: 'Saran' },
+            { id: 'following', label: 'Mengikuti' },
+            { id: 'latest', label: 'Teman' },
+            { id: 'saved', label: 'Tersimpan' },
+          ] as const).map((tab) => (
+            <button
+              key={tab.id}
+              type="button"
+              aria-pressed={socialTab === tab.id}
+              className={socialTab === tab.id ? 'active' : ''}
+              onClick={() => onSocialTabChange(tab.id)}
+            >
+              {tab.label}
+            </button>
+          ))}
+        </nav>
+      )}
       <div className="topbar-actions">
         {isMobile && view === 'home' && onOpenSettings && (
           <button type="button" className="topbar-settings-button" aria-label="Settings" title="Settings" onClick={onOpenSettings}>
