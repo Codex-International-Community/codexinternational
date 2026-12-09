@@ -1861,6 +1861,8 @@ export function WorkspacePage({
           searchOpen={searchOpen}
           notificationRead={notificationRead}
           unreadCount={data.conversations.reduce((acc, c) => acc + c.unread, 0)}
+          socialTab={socialTab}
+          onSocialTabChange={setSocialTab}
           onNavigateHome={() => {
             setView('home')
             setMobileTab('home')
