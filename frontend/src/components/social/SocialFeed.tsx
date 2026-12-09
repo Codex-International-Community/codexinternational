@@ -83,7 +83,6 @@ export function SocialFeed({
   const [replyDraft, setReplyDraft] = useState('')
   const [activeTagFilter, setActiveTagFilter] = useState<string | null>(null)
   const [mobileNavHidden, setMobileNavHidden] = useState(false)
-  const tabsContainerRef = useRef<HTMLDivElement | null>(null)
   const scrollContainerRef = useRef<HTMLDivElement | null>(null)
   const lastScrollTopRef = useRef(0)
   const scrollDirectionRef = useRef<'up' | 'down' | null>(null)
@@ -146,15 +145,6 @@ export function SocialFeed({
 
     lastScrollTopRef.current = nextTop
   }
-
-  useEffect(() => {
-    const container = tabsContainerRef.current
-    const activeTab = container?.querySelector<HTMLButtonElement>('button[aria-selected="true"]')
-    if (!container || !activeTab) return
-
-    const targetLeft = activeTab.offsetLeft - (container.clientWidth - activeTab.offsetWidth) / 2
-    container.scrollTo({ left: targetLeft, behavior: 'smooth' })
-  }, [socialTab])
 
   const hashtags = useMemo(() => extractHashtags(posts), [posts])
 
@@ -287,21 +277,6 @@ export function SocialFeed({
             <button type="button" onClick={onClearFocusedPost}>Back to Threads</button>
           )}
         </div>
-
-        {!focusedPostId && <div className="social-feed-tabs" ref={tabsContainerRef} role="tablist" aria-label="Timeline filter">
-          {(readOnly ? tabs.filter((t) => t.id === 'for-you' || t.id === 'latest') : tabs).map((tab) => (
-            <button
-              type="button"
-              role="tab"
-              aria-selected={socialTab === tab.id}
-              key={tab.id}
-              className={socialTab === tab.id ? 'active' : ''}
-              onClick={() => onTabChange(tab.id)}
-            >
-              {tab.label}
-            </button>
-          ))}
-        </div>}
 
         {!focusedPostId && !readOnly && <SocialComposer
           currentUser={currentUser}
