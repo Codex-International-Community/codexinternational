@@ -4393,3 +4393,63 @@ dialog.modal {
     display: none !important;
   }
 }
+
+
+/* Threads filters live in the mobile workspace header only. */
+.topbar-social-tabs { display: none; }
+
+@media (max-width: 767px) {
+  .app-shell.view-social > .workspace {
+    grid-template-rows: 96px minmax(0, 1fr) 0;
+  }
+  .app-shell.view-social .topbar {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-rows: 48px 40px;
+    align-content: center;
+    gap: 0 8px;
+    height: 96px;
+    min-height: 96px;
+    padding: 0 12px;
+    box-sizing: border-box;
+  }
+  .app-shell.view-social .topbar-title { grid-column: 1; grid-row: 1; min-width: 0; }
+  .app-shell.view-social .topbar-actions { grid-column: 2; grid-row: 1; }
+  .app-shell.view-social .topbar-social-tabs {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    display: flex;
+    align-items: stretch;
+    gap: 20px;
+    width: 100%;
+    min-width: 0;
+    overflow-x: auto;
+    overflow-y: hidden;
+    border-top: 1px solid var(--line);
+    scrollbar-width: none;
+  }
+  .app-shell.view-social .topbar-social-tabs::-webkit-scrollbar { display: none; }
+  .app-shell.view-social .topbar-social-tabs button {
+    position: relative;
+    flex: 0 0 auto;
+    height: 40px;
+    padding: 0 3px;
+    border: 0;
+    background: transparent;
+    color: var(--quiet);
+    font-size: .82rem;
+    font-weight: 650;
+    white-space: nowrap;
+  }
+  .app-shell.view-social .topbar-social-tabs button.active { color: var(--text); }
+  .app-shell.view-social .topbar-social-tabs button.active::after {
+    position: absolute;
+    right: 2px;
+    bottom: 0;
+    left: 2px;
+    height: 2px;
+    background: var(--accent);
+    content: "";
+  }
+  .app-shell.view-social .social-feed-tabs { display: none; }
+}
